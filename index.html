@@ -226,7 +226,9 @@ async function getProfile(slug){
  if(!slugOk(slug)) return null;
  let p=null;
  if(DB) p=await withTimeout(DB.collection('profiles').doc(slug).get().then(s=>s.exists?s.data():null).catch(()=>null));
- return p||local().profiles?.[slug]||null;
+ const l=local().profiles?.[slug]||null;
+ if(p&&l) return (String(l.updatedAt||'')>String(p.updatedAt||''))?l:p;
+ return p||l;
 }
 async function getRedirect(code){
  let r=null;
@@ -304,7 +306,11 @@ function showHome(){
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);return m?m[1]:''};
 let MUS={url:'',id:'',playing:false};
 const DEFAV=document.getElementById('fav').getAttribute('href');
-const setFav=s=>{const l=document.getElementById('fav');if(l&&s)l.href=s;};
+const setFav=s=>{
+ if(!s) return;
+ document.querySelectorAll('link[rel*="icon"]').forEach(l=>l.remove());
+ const l=document.createElement('link'); l.rel='icon'; l.href=s; document.head.appendChild(l);
+};
 function musicBtns(){document.querySelectorAll('.mplay').forEach(b=>b.textContent=MUS.playing?'❚❚ Tạm dừng':'♪ Bật nhạc');}
 function ytCmd(f){if(YT&&YT.contentWindow)YT.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:[]}),'*');}
 addEventListener('message',e=>{
@@ -334,6 +340,22 @@ function musicStop(){if(YT){YT.remove();YT=null;}if(AU){AU.pause();AU=null;}MUS=
 function armGesture(){
  const go=()=>{if(MUS.url&&!MUS.playing)musicStart(MUS.url);};
  ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,go,{once:true,passive:true}));
+}
+function pickFavicon(cb){
+ const i=document.createElement('input'); i.type='file'; i.accept='image/*';
+ i.onchange=()=>{
+  const f=i.files[0]; if(!f) return;
+  if(f.size>8e6) return toast('Ảnh quá lớn, tối đa 8 MB');
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{
+   const n=128, c=document.createElement('canvas'); c.width=c.height=n;
+   const s=Math.min(im.width,im.height), sx=(im.width-s)/2, sy=(im.height-s)/2;
+   c.getContext('2d').drawImage(im,sx,sy,s,s,0,0,n,n);
+   cb(c.toDataURL('image/png'));
+  };im.src=r.result;};
+  r.readAsDataURL(f);
+ };
+ i.click();
 }
 let HIST=[];
 function redraw(){
@@ -455,7 +477,7 @@ function onClick(e){
  else if(act==='down'&&i<D[L].length-1) [D[L][i],D[L][i+1]]=[D[L][i+1],D[L][i]];
  else if(act==='img') pickImage(d=>{ D.links[i].img=d; lists(); preview(); });
  else if(act==='avatar') return pickImage(d=>{ D.avatarImg=d; redraw(); });
- else if(act==='favicon') return pickImage(d=>{ D.favicon=d; redraw(); });
+ else if(act==='favicon') return pickFavicon(d=>{ D.favicon=d; redraw(); });
  else if(act==='restore'){
   const h=HIST[i]; if(!h) return;
   D={...blank(),...JSON.parse(JSON.stringify(h.data))};
