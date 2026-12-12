@@ -165,6 +165,8 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
 [data-theme=cyber] .lk{background:rgba(12,12,12,.72)}
 [data-theme=retro] .lk{background:rgba(224,224,224,.75)}
 [data-theme=editorial] .lk{background:rgba(247,245,240,.72)}
+.mplay.nudge{animation:nudge 1.6s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @media(max-width:900px){.sg{grid-template-columns:1fr}.phone{position:static}}
 @media(max-width:820px){.hero{grid-template-columns:1fr;gap:32px;padding:32px 0 48px}.g3,.steps{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -304,14 +306,18 @@ function showHome(){
 
 /* ---------- public profile ---------- */
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);return m?m[1]:''};
-let MUS={url:'',id:'',playing:false};
+let MUS={url:'',id:'',playing:false,want:false};
+let ARMED=false;
 const DEFAV=document.getElementById('fav').getAttribute('href');
 const setFav=s=>{
  if(!s) return;
  document.querySelectorAll('link[rel*="icon"]').forEach(l=>l.remove());
  const l=document.createElement('link'); l.rel='icon'; l.href=s; document.head.appendChild(l);
 };
-function musicBtns(){document.querySelectorAll('.mplay').forEach(b=>b.textContent=MUS.playing?'❚❚ Tạm dừng':'♪ Bật nhạc');}
+function musicBtns(){document.querySelectorAll('.mplay').forEach(b=>{
+ b.textContent=MUS.playing?'❚❚ Tạm dừng':(MUS.url?'♪ Chạm để nghe nhạc':'♪ Bật nhạc');
+ b.classList.toggle('nudge',!!MUS.url&&!MUS.playing);
+});}
 function ytCmd(f){if(YT&&YT.contentWindow)YT.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:[]}),'*');}
 addEventListener('message',e=>{
  if(!YT||e.source!==YT.contentWindow) return;
@@ -321,7 +327,7 @@ addEventListener('message',e=>{
 });
 function musicStart(url){
  const id=ytId(url);
- MUS.url=url; MUS.id=id;
+ MUS.url=url; MUS.id=id; MUS.want=true;
  if(id){
   if(YT){ytCmd('playVideo');return;}
   YT=document.createElement('iframe');
@@ -335,11 +341,12 @@ function musicStart(url){
  if(!AU){AU=new Audio(url);AU.loop=true;AU.onplaying=()=>{MUS.playing=true;musicBtns();};AU.onpause=()=>{MUS.playing=false;musicBtns();};}
  AU.play().catch(()=>{});
 }
-function musicPause(){if(YT)ytCmd('pauseVideo');if(AU)AU.pause();MUS.playing=false;musicBtns();}
-function musicStop(){if(YT){YT.remove();YT=null;}if(AU){AU.pause();AU=null;}MUS={url:'',id:'',playing:false};}
+function musicPause(){if(YT)ytCmd('pauseVideo');if(AU)AU.pause();MUS.playing=false;MUS.want=false;musicBtns();}
+function musicStop(){if(YT){YT.remove();YT=null;}if(AU){AU.pause();AU=null;}MUS={url:'',id:'',playing:false,want:false};}
 function armGesture(){
+ if(ARMED) return; ARMED=true;
  const go=()=>{if(MUS.url&&!MUS.playing)musicStart(MUS.url);};
- ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,go,{once:true,passive:true}));
+ ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,go,{passive:true}));
 }
 function pickFavicon(cb){
  const i=document.createElement('input'); i.type='file'; i.accept='image/*';
@@ -357,6 +364,9 @@ function pickFavicon(cb){
  };
  i.click();
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&MUS.url&&MUS.want&&!MUS.playing) musicStart(MUS.url);
+});
 let HIST=[];
 function redraw(){
  $('#form').innerHTML=formHTML();
@@ -389,8 +399,8 @@ async function showPublic(slug){
  document.title=(p.displayName||'ShareBio')+' · ShareBio';
  app.innerHTML=`<div class="tb" data-theme="${THEME_OK(p.themeId)}"><div class="wrap"><div class="top"><a class="btn ghost" href="#/">ShareBio</a><button class="btn ghost" id="shr">Chia sẻ</button></div></div>${profileHTML(p)}</div>`;
  fixImgs(app);
- setFav((String(p.favicon||'').startsWith('data:image/')?p.favicon:safeUrl(p.favicon))||DEFAV);
- if(safeUrl(p.music)){musicStart(safeUrl(p.music));armGesture();}
+ setFav((String(p.favicon||'').startsWith('data:image/')?p.favicon:safeUrl(p.favicon))||p.avatarImg||DEFAV);
+ if(safeUrl(p.music)){musicStart(safeUrl(p.music));armGesture();musicBtns();setTimeout(musicBtns,1500);}
  $('#shr').onclick=async()=>{try{
   if(navigator.share){ await navigator.share({title:p.displayName||'ShareBio',url:base()+'#/u/'+p.slug}); return; }
   await navigator.clipboard.writeText(base()+'#/u/'+p.slug); toast('Đã sao chép link hồ sơ');
@@ -441,7 +451,7 @@ function formHTML(){return `
 <div class="fld"><label>Giới thiệu</label><textarea data-k="bio" rows="3" placeholder="Vài dòng ngắn về bạn"></textarea></div>
 <div class="fld"><label>Badge</label><input data-k="badgeText" placeholder="Đang nhận dự án"></div>
 <div class="fld"><label>Ảnh đại diện</label><div class="acts"><button class="btn ghost" data-act="avatar">${D.avatarImg?'Đổi ảnh đại diện':'Tải ảnh đại diện'}</button>${D.avatarImg?`<img class="thumb" src="${esc(D.avatarImg)}" alt="">`:''}</div></div>
-<div class="fld"><label>Favicon (icon trên tab trình duyệt)</label><div class="acts"><button class="btn ghost" data-act="favicon">${String(D.favicon||'').startsWith('data:')?'Đổi favicon':'Tải favicon'}</button></div><input data-k="favicon" placeholder="hoặc dán link ảnh https://..."></div>
+<div class="fld"><label>Favicon (icon trên tab trình duyệt)</label><div class="acts"><button class="btn ghost" data-act="favicon">${String(D.favicon||'').startsWith('data:')?'Đổi favicon':'Tải favicon'}</button>${D.favicon?`<img class="thumb" src="${esc(D.favicon)}" alt="">`:''}</div><input data-k="favicon" placeholder="hoặc dán link ảnh https://..."></div>
 </div>
 <div class="pn"><h3>Giao diện</h3><div class="chips" id="themes"></div><div class="fld" style="margin-top:14px"><label>Màu nhấn riêng (tuỳ chọn)</label><input data-k="accentColor" placeholder="#E2FF00"></div>
 <div class="fld"><label>Nhạc nền (link YouTube hoặc link .mp3, tuỳ chọn)</label><input data-k="music" placeholder="https://youtu.be/..."></div></div>
