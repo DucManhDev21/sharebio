@@ -173,6 +173,18 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
 .av2 img{width:100%;height:100%;object-fit:cover}
 .rc b{display:block;font-size:15px}
 .rc div span{font-size:13px;opacity:.7}
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(9,9,11,.66);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:fadeIn .25s ease}
+.dc{position:relative;isolation:isolate;width:min(330px,100%);padding:30px 24px 22px;border-radius:26px;text-align:center;color:#15171A;background:linear-gradient(165deg,#ffffff,#f3efe6);box-shadow:0 30px 80px rgba(0,0,0,.45);animation:popIn .45s cubic-bezier(.2,.9,.3,1.2)}
+.dc::before{content:"";position:absolute;inset:-2px;border-radius:28px;z-index:-1;background:conic-gradient(from 0deg,#8B7CF6,#FFDE59,#5CE1E6,#FF7AA2,#8B7CF6);filter:blur(14px);opacity:.6}
+.dc-av{width:96px;height:96px;margin:0 auto 14px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:36px;font-weight:800;background:#EFEDE8;box-shadow:0 0 0 4px #fff,0 0 0 6px #8B7CF6}
+.dc-av img{width:100%;height:100%;object-fit:cover}
+.dc h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:22px;font-weight:800;line-height:1.2}
+.dc p{font-size:14px;opacity:.7;margin-top:4px}
+.dc-qr{display:block;width:200px;height:200px;margin:18px auto 8px;border-radius:14px;background:#fff}
+.dc small{display:block;font-size:12px;opacity:.55;word-break:break-all;margin-bottom:16px}
+.dc .btn{width:100%}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
 .mplay.nudge{animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @media(max-width:900px){.sg{grid-template-columns:1fr}.phone{position:static}}
@@ -299,6 +311,25 @@ ${socials.length?`<div class="soc">${socials.map(s=>`<a href="${esc(safeUrl(s.ur
 
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
 const getOwnerKey=()=>{let k=ls('sharebio_owner');if(!k){k=uid()+uid();ls('sharebio_owner',k);}return k;};
+
+function showCard(p){
+ const url=base()+'#/u/'+p.slug;
+ const qr='https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data='+encodeURIComponent(url);
+ const ov=document.createElement('div');
+ ov.className='ov';
+ ov.innerHTML=`<div class="dc" role="dialog" aria-label="Danh thiếp">
+<div class="dc-av">${p.avatarImg?`<img alt="" src="${esc(p.avatarImg)}">`:esc((p.displayName||'?').trim().charAt(0).toUpperCase())}</div>
+<h2>${esc(p.displayName||p.slug)}</h2>
+${p.roleOrTagline?`<p>${esc(p.roleOrTagline)}</p>`:''}
+<img class="dc-qr" alt="Mã QR hồ sơ" src="${esc(qr)}">
+<small>${esc(url)}</small>
+<button class="btn" id="dcx">Đóng</button>
+</div>`;
+ document.body.appendChild(ov);
+ const close=()=>ov.remove();
+ ov.onclick=e=>{ if(e.target===ov) close(); };
+ $('#dcx',ov).onclick=close;
+}
 let DIR=null;
 async function loadDirectory(){
  const map={};
@@ -457,9 +488,10 @@ async function showPublic(slug){
  const p=await getProfile(slug);
  if(!p){ app.innerHTML=`<div class="rd"><div class="box"><h2>Chưa có hồ sơ này</h2><p>Đường dẫn “${esc(slug)}” chưa được tạo.</p><p style="margin-top:20px"><a class="btn" href="#/">Về trang chủ</a></p></div></div>`; return; }
  document.title=(p.displayName||'ShareBio')+' · ShareBio';
- app.innerHTML=`<div class="tb" data-theme="${THEME_OK(p.themeId)}"><div class="wrap"><div class="top"><a class="btn ghost" href="#/">ShareBio</a><button class="btn ghost" id="shr">Chia sẻ</button></div></div>${profileHTML(p)}</div>`;
+ app.innerHTML=`<div class="tb" data-theme="${THEME_OK(p.themeId)}"><div class="wrap"><div class="top"><a class="btn ghost" href="#/">ShareBio</a><button class="btn ghost" id="card">Danh thiếp</button><button class="btn ghost" id="shr">Chia sẻ</button></div></div>${profileHTML(p)}</div>`;
  fixImgs(app);
  setFav((String(p.favicon||'').startsWith('data:image/')?p.favicon:safeUrl(p.favicon))||p.avatarImg||DEFAV);
+ $('#card').onclick=()=>showCard(p);
  if(safeUrl(p.music)){musicStart(safeUrl(p.music));armGesture();musicBtns();setTimeout(musicBtns,1500);}
  $('#shr').onclick=async()=>{try{
   if(navigator.share){ await navigator.share({title:p.displayName||'ShareBio',url:base()+'#/u/'+p.slug}); return; }
