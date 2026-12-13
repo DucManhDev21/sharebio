@@ -246,6 +246,7 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
 <p>ShareBio giúp bạn gom mọi liên kết vào một trang: ảnh riêng cho từng link, 7 giao diện, nhạc nền và danh thiếp QR. Bật JavaScript để sử dụng.</p>
 </noscript>
 <div id="app"></div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTSLoad&render=explicit" async defer></script>
 <div class="toast" id="toast"></div>
 <script>
 const FB={apiKey:"AIzaSyAwVYxzWjV8-Tbb37Ef-kRM1IQOuDvMolA",authDomain:"sharebio-f5702.firebaseapp.com",projectId:"sharebio-f5702",storageBucket:"sharebio-f5702.firebasestorage.app",messagingSenderId:"785649916853",appId:"1:785649916853:web:000bfc35a334ee40e217fc",measurementId:"G-5M6MS8WZSR"};
@@ -541,16 +542,33 @@ function contactHTML(){
 <input name="name" maxlength="80" placeholder="Tên của bạn" required>
 <input name="contact" maxlength="120" placeholder="Số điện thoại hoặc email" required>
 <textarea name="text" rows="3" maxlength="1000" placeholder="Nội dung bạn muốn gửi" required></textarea>
+<div id="ts-box" style="min-height:66px"></div>
 <button class="btn" type="submit">Gửi</button></form>`;
 }
+const TS_SITE='';  // Dán Site Key của Cloudflare Turnstile vào giữa hai dấu nháy
+let TS_WIDGET=null;
+function renderTS(){
+ const box=document.getElementById('ts-box');
+ if(!box||!TS_SITE||!window.turnstile) return;
+ box.innerHTML='';
+ TS_WIDGET=turnstile.render(box,{sitekey:TS_SITE,theme:'auto'});
+}
+window.onTSLoad=renderTS;
 async function sendMsg(form,slug){
- if(!DB) return toast('Chưa gửi được, thử lại sau');
+ if(!TS_SITE) return toast('Form liên hệ chưa được bật');
  const fd=new FormData(form);
- const data={slug,name:String(fd.get('name')||'').trim().slice(0,80),contact:String(fd.get('contact')||'').trim().slice(0,120),text:String(fd.get('text')||'').trim().slice(0,1000),at:new Date().toISOString()};
+ const data={slug,name:String(fd.get('name')||'').trim().slice(0,80),contact:String(fd.get('contact')||'').trim().slice(0,120),text:String(fd.get('text')||'').trim().slice(0,1000)};
  if(!data.name||!data.contact||!data.text) return toast('Điền đủ tên, liên hệ và nội dung');
+ const token=(window.turnstile&&TS_WIDGET!==null)?turnstile.getResponse(TS_WIDGET):'';
+ if(!token) return toast('Xác nhận bạn không phải robot trước khi gửi');
  const btn=form.querySelector('button'); if(btn) btn.disabled=true;
- const ok=await withTimeout(DB.collection('messages').add(data).then(()=>true).catch(()=>false),5000);
+ let ok=false;
+ try{
+  const r=await fetch('/api/contact',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...data,token})});
+  ok=r.ok;
+ }catch(e){ ok=false; }
  if(ok){ form.reset(); toast('Đã gửi lời nhắn'); } else toast('Chưa gửi được, thử lại sau');
+ if(window.turnstile&&TS_WIDGET!==null) turnstile.reset(TS_WIDGET);
  if(btn) btn.disabled=false;
 }
 async function loadInbox(){
@@ -630,6 +648,7 @@ async function showPublic(slug){
  setJsonLd(isPub?{'@context':'https://schema.org','@type':'ProfilePage',name:`${name} | ShareBio`,description:desc,url:SITE+'/u/'+p.slug,mainEntity:{'@type':'Person',name,jobTitle:role||undefined,url:SITE+'/u/'+p.slug,sameAs:(p.socials||[]).map(s=>safeUrl(s.url)).filter(Boolean)}}:null);
  app.innerHTML=`<div class="tb" data-theme="${THEME_OK(p.themeId)}"><div class="wrap"><div class="top"><a class="btn ghost" href="/">ShareBio</a><button class="btn ghost" id="card">Danh thiếp</button><button class="btn ghost" id="shr">Chia sẻ</button></div></div>${profileHTML(p)}</div>`;
  fixImgs(app);
+ if(p.contactOn) renderTS();
  setFav((String(p.favicon||'').startsWith('data:image/')?p.favicon:safeUrl(p.favicon))||p.avatarImg||DEFAV);
  if(safeUrl(p.music)){musicStart(safeUrl(p.music));armGesture();musicBtns();setTimeout(musicBtns,1500);}
  $('#card').onclick=()=>showCard(p);
