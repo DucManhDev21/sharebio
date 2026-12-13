@@ -1,7 +1,7 @@
 {
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/u/:slug", "destination": "/index.html" },
+    { "source": "/u/:slug", "destination": "/api/u?slug=:slug" },
     { "source": "/r/:code", "destination": "/index.html" },
     { "source": "/studio", "destination": "/index.html" }
   ]

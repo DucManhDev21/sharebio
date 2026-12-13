@@ -14,6 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;600;800&family=Playfair+Display:wght@600;800&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=Quicksand:wght@500;700&family=Nunito:wght@600;800&family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#F6F5F2;--fg:#15171A;--card:#fff;--acc:#1C3D5A;--on:#fff;--bd:#DCDAD4;--bw:1px;--sh:none;--r:12px;--h:"Be Vietnam Pro",sans-serif;--b:"Be Vietnam Pro",sans-serif;--m:"JetBrains Mono",monospace;--bgi:none;--bgs:auto;--bganim:none;--ent:ent-fade}
@@ -198,6 +199,10 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
 .chip[aria-pressed=true]{border-color:#15171A;box-shadow:inset 0 0 0 1px #15171A}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#15171A;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+.cform{display:grid;gap:10px;margin:22px 0 4px;padding:18px;background:var(--card);color:var(--fg);border:var(--bw) solid var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
+.cform h3{font-family:var(--h);font-size:17px}
+.cform input,.cform textarea{width:100%;padding:12px;border:var(--bw) solid var(--bd);border-radius:var(--r);background:var(--bg);color:var(--fg);font:inherit;font-size:16px}
+.cform .btn{width:100%}
 @media(max-width:900px){
  .sg{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}
  .phone{position:static;width:100%}
@@ -270,9 +275,10 @@ const STEPS=[['Điền thông tin','Tên, vai trò, lời giới thiệu và ả
 const FAQ=[['Link in bio là gì?','Là một trang duy nhất gom tất cả liên kết của bạn: Instagram, TikTok, Zalo, sản phẩm, bài viết. Bạn chỉ cần dán một đường link vào phần tiểu sử trên mạng xã hội.'],['ShareBio có miễn phí không?','Có. Tạo hồ sơ, thêm link, chọn giao diện và nhận danh thiếp QR đều miễn phí.'],['Làm sao để có link in bio có nhạc nền?','Trong trình tạo, dán link YouTube hoặc link file mp3 vào mục Nhạc nền. Khách mở trang sẽ được nghe nhạc sau một lần chạm.'],['Dùng ShareBio trên Instagram và TikTok được không?','Được. Đặt đường dẫn ShareBio vào phần tiểu sử của Instagram hoặc TikTok, mọi link trong trang sẽ mở được từ đó.'],['Ảnh có bị nặng không?','Ảnh được thu nhỏ tự động trước khi lưu. Nếu hồ sơ quá nặng, app sẽ báo để bạn giảm số ảnh.'],['Mã chuyển hướng dùng thế nào?','Tạo mã trong mục Chuyển hướng, rồi chia sẻ đường dẫn dạng /r/mã.']];
 const FX_POS=[[8,12,70,14],[72,6,110,18],[20,58,56,12],[78,52,90,16],[40,84,64,20],[60,30,44,11],[5,90,80,17]];
 
-let DB=null,D=null,TM=null,YT=null,AU=null,DIR=null,HIST=[],ARMED=false;
+let DB=null,D=null,TM=null,YT=null,AU=null,DIR=null,HIST=[],ARMED=false,AUTH=null,USER=null;
 let MUS={url:'',id:'',playing:false,want:false,muted:true,unlocked:false};
 try{ if(window.firebase){ if(!firebase.apps.length) firebase.initializeApp(FB); DB=firebase.firestore(); } }catch(e){ DB=null; }
+try{ if(window.firebase&&firebase.auth){ AUTH=firebase.auth(); AUTH.onAuthStateChanged(u=>{USER=u;refreshAuthUI();}); } }catch(e){ AUTH=null; }
 const DEFAV=document.getElementById('fav').getAttribute('href');
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400);}
@@ -333,8 +339,11 @@ async function getProfile(slug){
  let p=null;
  if(DB) p=await withTimeout(DB.collection('profiles').doc(slug).get().then(s=>s.exists?s.data():null).catch(()=>null));
  const l=local().profiles?.[slug]||null;
- if(p&&l) return (String(l.updatedAt||'')>String(p.updatedAt||''))?l:p;
- return p||l;
+ const best=(p&&l)?((String(l.updatedAt||'')>String(p.updatedAt||''))?l:p):(p||l);
+ if(!best) return null;
+ const cl=await getClicks(slug);
+ (best.links||[]).forEach(x=>{ if(cl[x.id]!=null) x.clicks=+cl[x.id]; });
+ return best;
 }
 async function getRedirect(code){
  let r=null;
@@ -362,19 +371,24 @@ async function saveProfile(p,rec=true){
  if(rec) histPush(c);
  if(!DB) return false;
  try{
-  const ops=[DB.collection('profiles').doc(c.slug).set(c)];
-  c.redirectRules.forEach(r=>{ if(r.code) ops.push(DB.collection('redirects').doc(r.code).set({...r,slug:c.slug})); });
-  oldCodes.filter(x=>!newCodes.includes(x)).forEach(x=>ops.push(DB.collection('redirects').doc(x).delete()));
-  if(rec) ops.push(DB.collection('profiles').doc(c.slug).collection('history').add({at:new Date().toISOString(),data:c}));
-  return (await withTimeout(Promise.all(ops),5000))!==null;
+  const okMain=await withTimeout(DB.collection('profiles').doc(c.slug).set(c).then(()=>true).catch(()=>false),5000);
+  if(!okMain) return false;
+  const others=[];
+  c.redirectRules.forEach(r=>{ if(r.code) others.push(DB.collection('redirects').doc(r.code).set({...r,slug:c.slug,ownerUid:c.ownerUid||''}).catch(()=>{})); });
+  oldCodes.filter(x=>!newCodes.includes(x)).forEach(x=>others.push(DB.collection('redirects').doc(x).delete().catch(()=>{})));
+  if(rec) others.push(DB.collection('profiles').doc(c.slug).collection('history').add({at:new Date().toISOString(),data:c}).catch(()=>{}));
+  Promise.allSettled(others);
+  return true;
  }catch(e){ return false; }
 }
 async function bumpClick(slug,list,id){
- if(!slugOk(slug)) return;
- const p=await getProfile(slug); if(!p) return;
- const it=(p[list]||[]).find(x=>x.id===id); if(!it) return;
- it.clicks=(+it.clicks||0)+1;
- await withTimeout(saveProfile(p,false),4000);
+ if(!slugOk(slug)||!id||!DB) return;
+ await withTimeout(DB.collection('clicks').doc(slug).set({[id]:firebase.firestore.FieldValue.increment(1)},{merge:true}).catch(()=>{}),3000);
+}
+async function getClicks(slug){
+ let r=null;
+ if(DB) r=await withTimeout(DB.collection('clicks').doc(slug).get().then(s=>s.exists?s.data():null).catch(()=>null),3000);
+ return r||{};
 }
 async function loadHist(){
  const box=$('#hist'); if(!box) return;
@@ -477,6 +491,34 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ---------- rendering helpers ---------- */
+async function login(){
+ if(!AUTH) return toast('Chưa kết nối được đăng nhập, thử lại sau');
+ const prov=new firebase.auth.GoogleAuthProvider();
+ try{ await AUTH.signInWithPopup(prov); toast('Đã đăng nhập. Bấm Lưu hồ sơ để lưu'); }
+ catch(e){
+  if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment') return AUTH.signInWithRedirect(prov);
+  if(e.code!=='auth/popup-closed-by-user') toast('Đăng nhập không thành công. Thử lại');
+ }
+}
+function logout(){ if(AUTH) AUTH.signOut(); toast('Đã đăng xuất'); }
+function refreshAuthUI(){
+ const box=$('#authbox'); if(!box) return;
+ box.innerHTML=USER
+  ?`<span class="hint" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Đã đăng nhập: ${esc(USER.email||USER.displayName||'')}</span><button class="btn ghost" data-act="logout">Đăng xuất</button>`
+  :`<span class="hint">Đăng nhập để lưu và chỉnh sửa hồ sơ của bạn.</span><button class="btn" data-act="login">Đăng nhập Google</button>`;
+}
+const TEMPLATES={
+ freelancer:{label:'Freelancer',themeId:'minimal',roleOrTagline:'Thiết kế · Phát triển web · Nhận dự án',bio:'Mình nhận dự án thiết kế và làm web cho cá nhân, cửa hàng và doanh nghiệp nhỏ.\nXem portfolio và đặt lịch tư vấn bên dưới.',badgeText:'Đang nhận dự án',links:[['Portfolio','Các dự án đã làm'],['Đặt lịch tư vấn','Miễn phí 30 phút']]},
+ creator:{label:'Creator',themeId:'cute',roleOrTagline:'Làm nội dung · Chia sẻ mỗi tuần',bio:'Video mới mỗi tuần về đời sống, học tập và những thứ mình đang thử.\nTheo dõi ở các kênh bên dưới.',badgeText:'Creator',links:[['Kênh YouTube','Video mới nhất'],['Hợp tác','Gửi lời mời qua email']]},
+ student:{label:'Sinh viên',themeId:'retro',roleOrTagline:'Sinh viên · Đang học và làm dự án',bio:'Mình đang học và làm vài dự án nhỏ. Kết nối để cùng trao đổi.',badgeText:'Sinh viên',links:[['Dự án của mình','Những thứ đã làm'],['Liên hệ','Zalo hoặc email']]}
+};
+function applyTemplate(k){
+ const t=TEMPLATES[k]; if(!t||!D) return;
+ D={...D,themeId:t.themeId,roleOrTagline:t.roleOrTagline,bio:t.bio,badgeText:t.badgeText};
+ if(!D.links.length) D.links=t.links.map(([title,subtitle])=>({...NEW.links(),title,subtitle}));
+ redraw();
+ toast('Đã áp dụng mẫu '+t.label+'. Thêm ảnh cho từng link rồi lưu');
+}
 const SOC={Instagram:['instagram','#E4405F'],Facebook:['facebook','#1877F2'],TikTok:['tiktok','#111111'],YouTube:['youtube','#FF0000'],GitHub:['github','#181717']};
 const SOC_SVG={
  Website:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
@@ -489,8 +531,48 @@ function socIcon(pl){
  return SOC_SVG[pl]||'';
 }
 function fxHTML(){return `<div class="fx" aria-hidden="true">${FX_POS.map((f,k)=>`<i style="--x:${f[0]}%;--y:${f[1]}%;--s:${f[2]}px;--d:${f[3]}s;--dl:${-k*2}s;--mx:${k%2?70:-60}px;--my:${k%3?-90:80}px;--r:${k*45}deg"></i>`).join('')}</div>`;}
+function inWindow(l){
+ const n=new Date(); n.setMinutes(n.getMinutes()-n.getTimezoneOffset());
+ const t=n.toISOString().slice(0,10);
+ return (!l.from||l.from<=t)&&(!l.until||l.until>=t);
+}
+function contactHTML(){
+ return `<form class="cform" id="cform"><h3>Gửi lời nhắn</h3>
+<input name="name" maxlength="80" placeholder="Tên của bạn" required>
+<input name="contact" maxlength="120" placeholder="Số điện thoại hoặc email" required>
+<textarea name="text" rows="3" maxlength="1000" placeholder="Nội dung bạn muốn gửi" required></textarea>
+<button class="btn" type="submit">Gửi</button></form>`;
+}
+async function sendMsg(form,slug){
+ if(!DB) return toast('Chưa gửi được, thử lại sau');
+ const fd=new FormData(form);
+ const data={slug,name:String(fd.get('name')||'').trim().slice(0,80),contact:String(fd.get('contact')||'').trim().slice(0,120),text:String(fd.get('text')||'').trim().slice(0,1000),at:new Date().toISOString()};
+ if(!data.name||!data.contact||!data.text) return toast('Điền đủ tên, liên hệ và nội dung');
+ const btn=form.querySelector('button'); if(btn) btn.disabled=true;
+ const ok=await withTimeout(DB.collection('messages').add(data).then(()=>true).catch(()=>false),5000);
+ if(ok){ form.reset(); toast('Đã gửi lời nhắn'); } else toast('Chưa gửi được, thử lại sau');
+ if(btn) btn.disabled=false;
+}
+async function loadInbox(){
+ const box=$('#inbox'); if(!box) return;
+ if(!USER||!DB||!slugOk(D.slug)){ box.innerHTML='<p class="hint">Đăng nhập để xem tin nhắn gửi đến hồ sơ này.</p>'; return; }
+ const s=await withTimeout(DB.collection('messages').where('slug','==',D.slug).limit(30).get().catch(()=>null),4000);
+ if(!s){ box.innerHTML='<p class="hint">Chưa tải được tin nhắn.</p>'; return; }
+ const items=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+ box.innerHTML=items.length?items.map(m=>`<div class="it" style="flex-direction:column;align-items:stretch"><div class="hint">${esc(new Date(m.at).toLocaleString('vi-VN'))} · ${esc(m.name)} · ${esc(m.contact)}</div><div style="white-space:pre-line;line-height:1.5">${esc(m.text)}</div><div><button class="ib" data-act="msgdel" data-id="${esc(m.id)}">Xoá</button></div></div>`).join(''):'<p class="hint">Chưa có tin nhắn nào.</p>';
+}
+function pickJson(cb){
+ const i=document.createElement('input'); i.type='file'; i.accept='.json,application/json';
+ i.onchange=()=>{
+  const f=i.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const o=JSON.parse(r.result); if(!o||typeof o!=='object'||!Array.isArray(o.links)) throw new Error('bad'); cb(o); }catch(e){ toast('File không đúng định dạng ShareBio'); } };
+  r.readAsText(f);
+ };
+ i.click();
+}
 function profileHTML(p){
- const links=(p.links||[]).filter(l=>l.active!==false&&safeUrl(l.url));
+ const links=(p.links||[]).filter(l=>l.active!==false&&safeUrl(l.url)&&inWindow(l));
  const socials=(p.socials||[]).filter(s=>safeUrl(s.url));
  const img=p.avatarImg||safeUrl(p.avatarUrl);
  const ini=esc((p.displayName||'?').trim().charAt(0).toUpperCase());
@@ -506,6 +588,7 @@ ${p.bio?`<p class="bd">${esc(p.bio)}</p>`:''}
 ${mu?`<button class="mplay" data-music="${esc(mu)}">♪ Bật nhạc</button>`:''}
 ${socials.length?`<div class="soc">${socials.map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener" style="--bc:${socColor(s.platform)}">${socIcon(s.platform)}<span>${esc(s.label||s.platform)}</span></a>`).join('')}</div>`:''}
 <div>${links.map((l,k)=>`<a class="lk${l.highlight?' hl':''}" href="${esc(safeUrl(l.url))}" data-id="${esc(l.id)}" style="--i:${k}"><span class="th">${l.img?`<img alt="" src="${esc(l.img)}">`:''}</span><span class="tx"><span class="tt">${esc(l.title)}</span>${l.subtitle?`<span class="sub">${esc(l.subtitle)}</span>`:''}</span><span class="ct">${+l.clicks||0}</span></a>`).join('')}</div>
+${p.contactOn?contactHTML():''}
 <p class="ft">Tạo bằng ShareBio</p>
 </div>`;
 }
@@ -554,6 +637,7 @@ async function showPublic(slug){
   if(navigator.share){ await navigator.share({title:name,url:SITE+'/u/'+p.slug}); return; }
   await navigator.clipboard.writeText(SITE+'/u/'+p.slug); toast('Đã sao chép link hồ sơ');
  }catch(e){}};
+ app.onsubmit=e=>{ if(e.target.id==='cform'){ e.preventDefault(); sendMsg(e.target,p.slug); } };
  app.onclick=e=>{
   const m=e.target.closest('.mplay');
   if(m){
@@ -610,7 +694,7 @@ async function showStudio(q){
  seo({title:'Trình tạo ShareBio',desc:'Tạo và chỉnh sửa trang link in bio của bạn.',path:'/studio',index:false});
  setJsonLd(null);
  $('#app').innerHTML=`<div class="stu" id="stu">
-<header class="stb"><a class="logo" href="/">ShareBio</a><div class="acts"><button class="btn ghost" data-act="dev">Xem: Mobile</button><button class="btn ghost" data-act="view">Mở trang</button><button class="btn ghost" data-act="copy">Sao chép link</button><button class="btn ghost" data-act="export">Xuất JSON</button><button class="btn" data-act="save">Lưu hồ sơ</button></div></header>
+<header class="stb"><a class="logo" href="/">ShareBio</a><div class="acts"><button class="btn ghost" data-act="dev">Xem: Mobile</button><button class="btn ghost" data-act="view">Mở trang</button><button class="btn ghost" data-act="copy">Sao chép link</button><button class="btn ghost" data-act="export">Xuất JSON</button><button class="btn ghost" data-act="import">Nhập JSON</button><button class="btn" data-act="save">Lưu hồ sơ</button></div></header>
 <div class="sg"><div id="form"></div><aside class="phone"><div class="pv" id="pv"></div></aside></div>
 </div>`;
  redraw();
@@ -619,10 +703,14 @@ async function showStudio(q){
  root.addEventListener('click',onClick);
 }
 function formHTML(){return `
+<div class="pn acts" id="authbox" style="justify-content:space-between;align-items:center"></div>
+<div class="pn"><h3>Bắt đầu nhanh bằng mẫu</h3><p class="hint">Chọn một mẫu để điền sẵn giao diện, vai trò và giới thiệu. Sau đó thêm ảnh và link rồi lưu.</p><div class="chips">${Object.keys(TEMPLATES).map(k=>`<button class="chip" data-act="tpl" data-v="${k}">${TEMPLATES[k].label}</button>`).join('')}</div></div>
+<div class="pn"><h3>Tin nhắn</h3><p class="hint">Lời nhắn từ form liên hệ trên trang của bạn. Chỉ bạn thấy.</p><div id="inbox"><p class="hint">Đang tải…</p></div></div>
 <div class="pn"><h3>Lịch sử chỉnh sửa</h3><p class="hint">Mỗi lần lưu tạo một bản ghi. Khôi phục sẽ đưa bản đó vào trình chỉnh sửa, bấm Lưu để áp dụng.</p><div id="hist"></div></div>
 <div class="pn"><h3>Thông tin cá nhân</h3>
 <div class="fld"><label>Đường dẫn hồ sơ (slug)</label><input data-k="slug" placeholder="ten-cua-ban"></div>
 <div class="fld"><label class="ck"><input type="checkbox" data-k="public"> Cho người khác tìm thấy hồ sơ này</label></div>
+<div class="fld"><label class="ck"><input type="checkbox" data-k="contactOn"> Hiện form gửi lời nhắn trên trang</label></div>
 <div class="fld"><label>Tên hiển thị</label><input data-k="displayName" placeholder="Nguyễn Minh Anh"></div>
 <div class="fld"><label>Vai trò hoặc khẩu hiệu</label><input data-k="roleOrTagline" placeholder="Thiết kế sản phẩm · Hà Nội"></div>
 <div class="fld"><label>Giới thiệu</label><textarea data-k="bio" rows="3" placeholder="Vài dòng ngắn về bạn"></textarea></div>
@@ -639,7 +727,7 @@ function themes(){$('#themes').innerHTML=TH.map(([v,n])=>`<button class="chip" d
 function lists(){
  const mv=(L,i)=>`<button class="ib" data-act="up" data-list="${L}" data-i="${i}" aria-label="Lên">↑</button><button class="ib" data-act="down" data-list="${L}" data-i="${i}" aria-label="Xuống">↓</button><button class="ib" data-act="del" data-list="${L}" data-i="${i}">Xoá</button>`;
  $('#lSoc').innerHTML=D.socials.map((s,i)=>`<div class="it"><select data-l="socials" data-i="${i}" data-f="platform">${SOCIALS.map(x=>`<option${x===s.platform?' selected':''}>${x}</option>`).join('')}</select><input data-l="socials" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(s.url)}">${mv('socials',i)}</div>`).join('');
- $('#lLinks').innerHTML=D.links.map((l,i)=>`<div class="it">${l.img?`<img class="thumb" src="${esc(l.img)}" alt="">`:'<span class="need">Thiếu ảnh</span>'}<button class="ib" data-act="img" data-list="links" data-i="${i}">${l.img?'Đổi ảnh':'Tải ảnh'}</button><input data-l="links" data-i="${i}" data-f="title" placeholder="Tiêu đề" value="${esc(l.title)}"><input data-l="links" data-i="${i}" data-f="subtitle" placeholder="Mô tả ngắn" value="${esc(l.subtitle)}"><input data-l="links" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(l.url)}"><label class="ck"><input type="checkbox" data-l="links" data-i="${i}" data-f="highlight" ${l.highlight?'checked':''}> Nổi bật</label>${mv('links',i)}</div>`).join('');
+ $('#lLinks').innerHTML=D.links.map((l,i)=>`<div class="it">${l.img?`<img class="thumb" src="${esc(l.img)}" alt="">`:'<span class="need">Thiếu ảnh</span>'}<button class="ib" data-act="img" data-list="links" data-i="${i}">${l.img?'Đổi ảnh':'Tải ảnh'}</button><input data-l="links" data-i="${i}" data-f="title" placeholder="Tiêu đề" value="${esc(l.title)}"><input data-l="links" data-i="${i}" data-f="subtitle" placeholder="Mô tả ngắn" value="${esc(l.subtitle)}"><input data-l="links" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(l.url)}"><label class="ck">Từ<input type="date" data-l="links" data-i="${i}" data-f="from" value="${esc(l.from||'')}"></label><label class="ck">Đến<input type="date" data-l="links" data-i="${i}" data-f="until" value="${esc(l.until||'')}"></label><label class="ck"><input type="checkbox" data-l="links" data-i="${i}" data-f="highlight" ${l.highlight?'checked':''}> Nổi bật</label>${mv('links',i)}</div>`).join('');
  $('#lRules').innerHTML=D.redirectRules.map((r,i)=>`<div class="it"><input data-l="redirectRules" data-i="${i}" data-f="code" placeholder="ma-code" value="${esc(r.code)}"><input data-l="redirectRules" data-i="${i}" data-f="targetUrl" placeholder="https://..." value="${esc(r.targetUrl)}"><select data-l="redirectRules" data-i="${i}" data-f="mode"><option value="instant"${r.mode!=='countdown'?' selected':''}>Tức thì</option><option value="countdown"${r.mode==='countdown'?' selected':''}>Đếm ngược</option></select><input class="sm" type="number" min="1" max="60" data-l="redirectRules" data-i="${i}" data-f="delaySeconds" value="${r.delaySeconds||5}"><label class="ck"><input type="checkbox" data-l="redirectRules" data-i="${i}" data-f="active" ${r.active!==false?'checked':''}> Bật</label>${mv('redirectRules',i)}<span class="hint" style="flex-basis:100%">${esc(SITE+'/r/'+(r.code||'...'))}</span></div>`).join('');
 }
 function preview(){
@@ -649,8 +737,8 @@ function preview(){
 }
 function redraw(){
  $('#form').innerHTML=formHTML();
- document.querySelectorAll('#form [data-k]').forEach(el=>{ if(el.type==='checkbox') el.checked=D[el.dataset.k]!==false; else el.value=(el.dataset.k==='favicon'&&String(D.favicon||'').startsWith('data:'))?'':(D[el.dataset.k]??''); });
- themes(); lists(); preview(); loadHist();
+ document.querySelectorAll('#form [data-k]').forEach(el=>{ if(el.type==='checkbox') el.checked=el.dataset.k==='public'?D[el.dataset.k]!==false:!!D[el.dataset.k]; else el.value=(el.dataset.k==='favicon'&&String(D.favicon||'').startsWith('data:'))?'':(D[el.dataset.k]??''); });
+ themes(); lists(); preview(); loadHist(); refreshAuthUI(); loadInbox();
 }
 function onInput(e){
  const t=e.target;
@@ -677,6 +765,17 @@ function onClick(e){
   toast('Đã khôi phục bản lưu lúc '+new Date(h.at).toLocaleString('vi-VN')+'. Bấm Lưu để áp dụng');
   return;
  }
+ else if(act==='import'){
+  pickJson(o=>{ o.links=o.links.map(l=>({...NEW.links(),...l})); D={...blank(),...o}; redraw(); toast('Đã nhập cấu hình. Bấm Lưu để áp dụng'); });
+  return;
+ }
+ else if(act==='msgdel'){
+  if(DB&&b.dataset.id) DB.collection('messages').doc(b.dataset.id).delete().then(()=>{ toast('Đã xoá tin nhắn'); loadInbox(); }).catch(()=>toast('Không xoá được tin nhắn'));
+  return;
+ }
+ else if(act==='login') return login();
+ else if(act==='logout') return logout();
+ else if(act==='tpl'){ applyTemplate(b.dataset.v); return; }
  else if(act==='dev'){ const pv=$('#pv'); pv.classList.toggle('desk'); b.textContent=pv.classList.contains('desk')?'Xem: Desktop':'Xem: Mobile'; return; }
  else if(act==='view'){ if(slugOk(D.slug)) window.open(SITE+'/u/'+D.slug,'_blank'); else toast('Hãy đặt slug trước'); return; }
  else if(act==='copy'){ copyLink(); return; }
@@ -697,6 +796,7 @@ function exportJSON(){
  a.download=(D.slug||'sharebio')+'.json'; a.click();
 }
 async function saveDraft(){
+ if(!USER) return login();
  const slug=String(D.slug||'').toLowerCase().trim().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
  if(!slugOk(slug)) return toast('Slug chỉ gồm chữ thường, số và dấu gạch ngang (2–40 ký tự)');
  if(!D.avatarImg) return toast('Hãy tải ảnh đại diện của bạn');
@@ -711,10 +811,10 @@ async function saveDraft(){
  D.slug=slug; D.music=safeUrl(D.music); D.favicon=String(D.favicon||'').startsWith('data:image/')?D.favicon:safeUrl(D.favicon);
  D.redirectRules.forEach((r,i)=>{ r.code=codes[i]; });
  if(JSON.stringify(D).length>900000) return toast('Ảnh đang quá nặng. Hãy giảm số ảnh hoặc dùng link ảnh');
- D.ownerKey=getOwnerKey();
+ D.ownerUid=USER.uid;
  if(DB){
   const r=await withTimeout(DB.collection('profiles').doc(slug).get().then(s=>s.exists?s.data():null).catch(()=>null),4000);
-  if(r&&r.ownerKey&&r.ownerKey!==D.ownerKey) return toast('Đường dẫn này đã có người khác dùng. Hãy chọn đường dẫn khác');
+  if(r&&r.ownerUid&&r.ownerUid!==USER.uid) return toast('Đường dẫn này thuộc tài khoản khác. Hãy chọn đường dẫn khác');
  }
  const f=document.querySelector('[data-k=slug]'); if(f) f.value=slug;
  const ok=await saveProfile(D);
