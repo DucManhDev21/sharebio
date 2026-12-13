@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /studio
+Disallow: /r/
+
+Sitemap: https://sharebiotdm.vercel.app/sitemap.xml

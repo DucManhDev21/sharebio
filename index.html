@@ -3,7 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ShareBio — Trang Link-in-Bio của bạn</title>
+<title>ShareBio – Tạo link in bio miễn phí, đẹp và có nhạc nền</title>
+<meta name="description" content="Tạo trang link in bio miễn phí cho Instagram, TikTok và Zalo: ảnh riêng cho từng link, 7 giao diện, nhạc nền, danh thiếp QR và link chuyển hướng ngắn.">
+<meta name="robots" content="index,follow">
+<meta property="og:site_name" content="ShareBio">
+<meta property="og:locale" content="vi_VN">
+<link rel="canonical" href="https://sharebiotdm.vercel.app/">
 <link id="fav" rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFDE59' stroke='%23000' stroke-width='4'/%3E%3Ctext x='32' y='44' font-size='36' font-family='Arial' font-weight='700' text-anchor='middle' fill='%23000'%3ES%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;600;800&family=Playfair+Display:wght@600;800&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=Quicksand:wght@500;700&family=Nunito:wght@600;800&family=Syne:wght@700;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -19,13 +24,18 @@
 [data-theme=minimal]{--bg:#FAFAFA;--fg:#111;--card:#fff;--acc:#111;--on:#fff;--bd:#E5E5E5;--r:10px;--h:"Be Vietnam Pro",sans-serif;--b:"Be Vietnam Pro",sans-serif;--bgi:radial-gradient(rgba(0,0,0,.16) 1.2px,transparent 1.6px);--bgs:24px 24px;--bganim:dots 16s linear infinite;--ent:ent-fade}
 [data-theme=cute]{--bg:#FFF9F5;--fg:#4A3531;--card:#fff;--acc:#FF7AA2;--on:#4A3531;--bd:#4A3531;--bw:2px;--sh:4px 4px 0 #4A3531;--r:24px;--h:"Quicksand",sans-serif;--b:"Nunito",sans-serif;--bgi:radial-gradient(circle at 50% 50%,transparent 0 22px,#FFD166 23px 26px,transparent 27px);--bgs:90px 90px;--bganim:rise1 9s linear infinite;--bgi2:radial-gradient(circle at 50% 50%,transparent 0 36px,#A8E6CF 37px 40px,transparent 41px);--bgs2:150px 150px;--bganim2:rise2 14s linear infinite;--ent:ent-pop}
 [data-theme=retro]{--bg:#FDF6E3;--fg:#111;--card:#E0E0E0;--acc:#0055FF;--on:#fff;--bd:#111;--bw:2px;--sh:3px 3px 0 #111;--r:0;--h:"Syne",sans-serif;--b:"IBM Plex Mono",monospace;--m:"IBM Plex Mono",monospace;--bgi:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px);--bganim:flick 3s ease-in-out infinite;--bgi2:linear-gradient(transparent,rgba(255,255,255,.45) 50%,transparent);--bgs2:100% 120px;--rep2:no-repeat;--bganim2:roll 5s linear infinite;--ent:ent-wipe}
-@keyframes drift{from{transform:translate(-3%,-2%) scale(1)}to{transform:translate(3%,3%) scale(1.08)}}
-@keyframes slide{to{background-position:44px 0}}
+@keyframes stripe{to{background-position:44px 44px}}
 @keyframes gridmove{to{background-position:32px 32px}}
 @keyframes dots{to{background-position:24px 24px}}
-@keyframes bubbles{to{background-position:0 -90px,0 -140px}}
 @keyframes sheen{from{background-position:0% 50%}to{background-position:100% 50%}}
 @keyframes flick{0%,100%{opacity:1}50%{opacity:.6}}
+@keyframes orbit{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6%,-4%) scale(1.12)}100%{transform:translate(-4%,5%) scale(.96)}}
+@keyframes orbit2{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-8%,6%) rotate(12deg)}}
+@keyframes scan{from{background-position:0 -140px}to{background-position:0 100%}}
+@keyframes roll{from{background-position:0 -120px}to{background-position:0 100%}}
+@keyframes rise1{to{background-position:0 -90px}}
+@keyframes rise2{to{background-position:0 -150px}}
+@keyframes float{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--mx),var(--my)) rotate(var(--r))}}
 @keyframes ent-fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes ent-drift{from{opacity:0;transform:translateY(18px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
 @keyframes ent-slam{0%{opacity:0;transform:translate(24px,24px)}60%{opacity:1;transform:translate(-4px,-4px)}100%{transform:none}}
@@ -34,13 +44,9 @@
 @keyframes ent-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 @keyframes glitch{0%{transform:translate(2px,0) skew(.5deg)}50%{transform:translate(-2px,0)}100%{transform:none}}
 @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
-@keyframes orbit{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6%,-4%) scale(1.12)}100%{transform:translate(-4%,5%) scale(.96)}}
-@keyframes orbit2{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-8%,6%) rotate(12deg)}}
-@keyframes stripe{to{background-position:44px 44px}}
-@keyframes scan{from{background-position:0 -140px}to{background-position:0 100%}}
-@keyframes roll{from{background-position:0 -120px}to{background-position:0 100%}}
-@keyframes rise1{to{background-position:0 -90px}}
-@keyframes rise2{to{background-position:0 -150px}}
+@keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes popIn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
 html,body{min-height:100%}
 body{font-family:var(--b);background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -49,28 +55,51 @@ a{color:inherit}
 .tb::before,.tb::after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none}
 .tb::before{background-image:var(--bgi);background-size:var(--bgs);animation:var(--bganim)}
 .tb::after{background-image:var(--bgi2,none);background-size:var(--bgs2,auto);background-repeat:var(--rep2,repeat);animation:var(--bganim2,none)}
+.fx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.fx i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);animation:float var(--d) ease-in-out var(--dl) infinite alternate}
+[data-theme=glass] .fx i{border-radius:50%;background:radial-gradient(circle,rgba(139,124,246,.7),rgba(139,124,246,0) 70%);filter:blur(3px)}
+[data-theme=glass] .fx i:nth-child(even){background:radial-gradient(circle,rgba(14,165,190,.6),rgba(14,165,190,0) 70%)}
+[data-theme=brutal] .fx i{border:3px solid #000;box-shadow:5px 5px 0 #000;background:#FF914D}
+[data-theme=brutal] .fx i:nth-child(odd){background:#5CE1E6;border-radius:50%}
+[data-theme=brutal] .fx i:nth-child(3n){background:#FFDE59}
+[data-theme=cyber] .fx i{border:1px solid #00F0FF;box-shadow:0 0 14px rgba(0,240,255,.55)}
+[data-theme=cyber] .fx i:nth-child(3n){border-color:#E2FF00;box-shadow:0 0 14px rgba(226,255,0,.55)}
+[data-theme=editorial] .fx i{border:1px solid #8B2635;border-radius:50%;opacity:.55}
+[data-theme=minimal] .fx i{border:1.5px solid #111;border-radius:50%;opacity:.35}
+[data-theme=cute] .fx i{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 12%,#FFD166 14%,#FF7AA2);opacity:.9}
+[data-theme=cute] .fx i:nth-child(even){background:radial-gradient(circle at 35% 35%,#fff 0 12%,#A8E6CF 14%,#4fb99a)}
+[data-theme=retro] .fx i{background:#FF6B35;border:2px solid #111;opacity:.85}
+[data-theme=retro] .fx i:nth-child(even){background:#0055FF}
 .wrap{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:24px 18px 36px}
-.top{display:flex;justify-content:space-between;gap:8px}
-.av{width:104px;height:104px;margin:8px auto 14px;border:var(--bw) solid var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:46px;overflow:hidden;animation:var(--ent) .8s backwards}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.av{width:104px;height:104px;margin:8px auto 14px;border:var(--bw) solid var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:46px;font-weight:800;overflow:hidden;animation:var(--ent) .8s backwards}
 .av img{width:100%;height:100%;object-fit:cover}
 .hn{font-family:var(--h);font-size:28px;font-weight:800;text-align:center;line-height:1.15}
 .hr{text-align:center;opacity:.8;margin-top:6px;font-size:15px}
 .bd{text-align:center;margin:12px auto 0;max-width:340px;font-size:15px;line-height:1.55;white-space:pre-line}
 .badge{display:table;margin:12px auto 0;padding:4px 12px;font-family:var(--m);font-size:12px;font-weight:600;background:var(--acc);color:var(--on);border:var(--bw) solid var(--bd);border-radius:var(--r);box-shadow:var(--sh)}
 .mplay{display:table;margin:14px auto 0;padding:7px 14px;font-size:13px;font-weight:700;background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);cursor:pointer}
+.mplay.nudge{animation:nudge 1.6s ease-in-out infinite}
+[data-theme=glass] .mplay{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .soc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 4px}
 .soc a{padding:8px 12px;font-size:13px;font-weight:600;background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r);text-decoration:none}
 .lk{display:flex;align-items:center;gap:14px;margin:12px 0;padding:10px 14px 10px 10px;background:var(--card);color:var(--fg);border:var(--bw) solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);text-decoration:none;transition:transform .12s,box-shadow .12s;animation:var(--ent) .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*90ms)}
 .lk:hover{transform:translateY(-2px)}
 .lk:active{transform:translate(2px,2px);box-shadow:none}
 .lk.hl{background:var(--acc);color:var(--on)}
-.lk .th{width:60px;height:60px;flex:none;display:grid;place-items:center;font-size:24px;border:var(--bw) solid var(--bd);border-radius:calc(var(--r)*.6);background:var(--bg);overflow:hidden}
+.lk .th{width:60px;height:60px;flex:none;display:grid;place-items:center;border:var(--bw) solid var(--bd);border-radius:calc(var(--r)*.6);background:var(--bg);overflow:hidden}
 .lk .th img{width:100%;height:100%;object-fit:cover}
 .lk .tx{flex:1;min-width:0}
 .lk .tt,.lk .sub{display:block;overflow-wrap:anywhere}
 .lk .tt{font-weight:700;font-size:16px}
 .lk .sub{font-size:13px;opacity:.75;margin-top:2px}
 .lk .ct{font-family:var(--m);font-size:11px;opacity:.6;flex:none}
+[data-theme=glass] .lk,[data-theme=glass] .soc a{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+[data-theme=cute] .lk{background:rgba(255,255,255,.8)}
+[data-theme=minimal] .lk{background:rgba(255,255,255,.72)}
+[data-theme=cyber] .lk{background:rgba(12,12,12,.72)}
+[data-theme=retro] .lk{background:rgba(224,224,224,.75)}
+[data-theme=editorial] .lk{background:rgba(247,245,240,.72)}
 [data-theme=glass] .lk:hover{box-shadow:0 0 0 1px rgba(139,124,246,.6),0 14px 40px rgba(139,124,246,.35)}
 [data-theme=brutal] .lk:hover{transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
 [data-theme=cyber] .lk:hover{animation:glitch .3s steps(2) 1;box-shadow:0 0 0 1px #E2FF00,0 0 24px rgba(226,255,0,.35)}
@@ -78,7 +107,6 @@ a{color:inherit}
 [data-theme=cute] .lk:hover{animation:wiggle .5s ease}
 [data-theme=retro] .lk:hover{background:#0055FF;color:#fff}
 [data-theme=minimal] .lk:hover{box-shadow:0 10px 30px rgba(0,0,0,.08)}
-[data-theme=glass] .lk,[data-theme=glass] .soc a,[data-theme=glass] .mplay{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .still .lk,.still .av{animation:none!important}
 .ft{text-align:center;margin-top:28px;font-size:12px;opacity:.6}
 .pv *,.mini *{pointer-events:none}
@@ -92,15 +120,25 @@ a{color:inherit}
 .box h2{font-family:var(--h);font-size:24px;margin-bottom:10px}
 .box p{line-height:1.6;opacity:.85}
 .cd{font-family:var(--h);font-size:64px;font-weight:800;margin:10px 0}
-.hint{font-size:13px;opacity:.7}
+.hint{font-size:13px;opacity:.7;overflow-wrap:anywhere}
+.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(9,9,11,.66);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:fadeIn .25s ease}
+.dc{position:relative;isolation:isolate;width:min(330px,100%);padding:30px 24px 22px;border-radius:26px;text-align:center;color:#15171A;background:linear-gradient(165deg,#fff,#f3efe6);box-shadow:0 30px 80px rgba(0,0,0,.45);animation:popIn .45s cubic-bezier(.2,.9,.3,1.2)}
+.dc::before{content:"";position:absolute;inset:-2px;border-radius:28px;z-index:-1;background:conic-gradient(from 0deg,#8B7CF6,#FFDE59,#5CE1E6,#FF7AA2,#8B7CF6);filter:blur(14px);opacity:.6}
+.dc-av{width:96px;height:96px;margin:0 auto 14px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:36px;font-weight:800;background:#EFEDE8;box-shadow:0 0 0 4px #fff,0 0 0 6px #8B7CF6}
+.dc-av img{width:100%;height:100%;object-fit:cover}
+.dc h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:22px;font-weight:800;line-height:1.2}
+.dc p{font-size:14px;opacity:.7;margin-top:4px}
+.dc-qr{display:block;width:200px;height:200px;margin:18px auto 8px;border-radius:14px;background:#fff}
+.dc small{display:block;font-size:12px;opacity:.55;word-break:break-all;margin-bottom:16px}
+.dc .btn{width:100%}
 .mini{height:560px;overflow:hidden;border-radius:18px;border:1px solid #DCDAD4;background:var(--bg)}
 .mini .tb{min-height:0}
 .demo .mini{height:400px}
 figure{margin:0}
 figcaption{margin-top:10px;font-size:14px;line-height:1.5}
 figcaption b{display:block;font-size:15px}
-.home{max-width:1040px;margin:0 auto;padding:0 20px 40px}
-.nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0;gap:12px}
+.home{max-width:1040px;margin:0 auto;padding:0 20px 40px;overflow-x:hidden}
+.nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0;gap:12px;flex-wrap:wrap}
 .logo{font-family:"Playfair Display",serif;font-weight:800;font-size:24px;text-decoration:none}
 .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:48px 0 64px}
 .hero h1{font-family:"Playfair Display",serif;font-size:clamp(38px,5.6vw,64px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
@@ -120,9 +158,18 @@ details{border-bottom:1px solid #DCDAD4;padding:16px 0}
 summary{cursor:pointer;font-weight:700;font-size:16px}
 details p{margin-top:10px;line-height:1.6;opacity:.85}
 footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px;opacity:.85}
-.stu{min-height:100vh;background:#F1F0EC}
+.srch{width:100%;padding:14px 16px;border:1px solid #DCDAD4;border-radius:14px;font-size:16px;background:#fff}
+.resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:18px}
+.rc{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid #DCDAD4;border-radius:14px;background:#fff;text-decoration:none}
+.rc:hover{border-color:#1C3D5A}
+.rc b{display:block;font-size:15px}
+.rc div span{font-size:13px;opacity:.7}
+.av2{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;overflow:hidden;background:#EFEDE8;font-weight:800;font-size:20px;flex:none}
+.av2 img{width:100%;height:100%;object-fit:cover}
+.stu{min-height:100vh;background:#F1F0EC;overflow-x:hidden}
 .stb{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 20px;background:#fff;border-bottom:1px solid #E2E1DC;position:sticky;top:0;z-index:5}
 .sg{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:20px;padding:20px;max-width:1200px;margin:0 auto;align-items:start}
+.sg>*,.phone,.it>*{min-width:0}
 .phone{position:sticky;top:84px}
 .pv{height:720px;width:100%;max-width:375px;margin:0 auto;border:8px solid #15171A;border-radius:34px;overflow:auto;background:var(--bg)}
 .pv.desk{max-width:none;border-width:1px;border-radius:14px}
@@ -144,58 +191,13 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
 .chip[aria-pressed=true]{border-color:#15171A;box-shadow:inset 0 0 0 1px #15171A}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:#15171A;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:90vw;text-align:center}
 .toast.on{opacity:1;transform:translate(-50%,0)}
-.fx{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.fx i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);animation:float var(--d) ease-in-out var(--dl) infinite alternate}
-@keyframes float{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--mx),var(--my)) rotate(var(--r))}}
-[data-theme=glass] .fx i{border-radius:50%;background:radial-gradient(circle,rgba(139,124,246,.7),rgba(139,124,246,0) 70%);filter:blur(3px)}
-[data-theme=glass] .fx i:nth-child(even){background:radial-gradient(circle,rgba(14,165,190,.6),rgba(14,165,190,0) 70%)}
-[data-theme=brutal] .fx i{border:3px solid #000;box-shadow:5px 5px 0 #000;background:#FF914D}
-[data-theme=brutal] .fx i:nth-child(odd){background:#5CE1E6;border-radius:50%}
-[data-theme=brutal] .fx i:nth-child(3n){background:#FFDE59}
-[data-theme=cyber] .fx i{border:1px solid #00F0FF;box-shadow:0 0 14px rgba(0,240,255,.55)}
-[data-theme=cyber] .fx i:nth-child(3n){border-color:#E2FF00;box-shadow:0 0 14px rgba(226,255,0,.55)}
-[data-theme=editorial] .fx i{border:1px solid #8B2635;border-radius:50%;opacity:.55}
-[data-theme=minimal] .fx i{border:1.5px solid #111;border-radius:50%;opacity:.35}
-[data-theme=cute] .fx i{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0 12%,#FFD166 14%,#FF7AA2);opacity:.9}
-[data-theme=cute] .fx i:nth-child(even){background:radial-gradient(circle at 35% 35%,#fff 0 12%,#A8E6CF 14%,#4fb99a)}
-[data-theme=retro] .fx i{background:#FF6B35;border:2px solid #111;opacity:.85}
-[data-theme=retro] .fx i:nth-child(even){background:#0055FF}
-[data-theme=cute] .lk{background:rgba(255,255,255,.8)}
-[data-theme=minimal] .lk{background:rgba(255,255,255,.72)}
-[data-theme=cyber] .lk{background:rgba(12,12,12,.72)}
-[data-theme=retro] .lk{background:rgba(224,224,224,.75)}
-[data-theme=editorial] .lk{background:rgba(247,245,240,.72)}
-.srch{width:100%;padding:14px 16px;border:1px solid #DCDAD4;border-radius:14px;font-size:16px;background:#fff;font-family:inherit}
-.resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:18px}
-.rc{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid #DCDAD4;border-radius:14px;background:#fff;text-decoration:none;color:inherit}
-.rc:hover{border-color:#1C3D5A}
-.av2{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;overflow:hidden;background:#EFEDE8;font-weight:800;font-size:20px;flex:none}
-.av2 img{width:100%;height:100%;object-fit:cover}
-.rc b{display:block;font-size:15px}
-.rc div span{font-size:13px;opacity:.7}
-.ov{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(9,9,11,.66);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:fadeIn .25s ease}
-.dc{position:relative;isolation:isolate;width:min(330px,100%);padding:30px 24px 22px;border-radius:26px;text-align:center;color:#15171A;background:linear-gradient(165deg,#ffffff,#f3efe6);box-shadow:0 30px 80px rgba(0,0,0,.45);animation:popIn .45s cubic-bezier(.2,.9,.3,1.2)}
-.dc::before{content:"";position:absolute;inset:-2px;border-radius:28px;z-index:-1;background:conic-gradient(from 0deg,#8B7CF6,#FFDE59,#5CE1E6,#FF7AA2,#8B7CF6);filter:blur(14px);opacity:.6}
-.dc-av{width:96px;height:96px;margin:0 auto 14px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:36px;font-weight:800;background:#EFEDE8;box-shadow:0 0 0 4px #fff,0 0 0 6px #8B7CF6}
-.dc-av img{width:100%;height:100%;object-fit:cover}
-.dc h2{font-family:"Plus Jakarta Sans",sans-serif;font-size:22px;font-weight:800;line-height:1.2}
-.dc p{font-size:14px;opacity:.7;margin-top:4px}
-.dc-qr{display:block;width:200px;height:200px;margin:18px auto 8px;border-radius:14px;background:#fff}
-.dc small{display:block;font-size:12px;opacity:.55;word-break:break-all;margin-bottom:16px}
-.dc .btn{width:100%}
-@keyframes fadeIn{from{opacity:0}to{opacity:1}}
-@keyframes popIn{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
-.mplay.nudge{animation:nudge 1.6s ease-in-out infinite}
-@keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-@media(max-width:900px){.sg{grid-template-columns:1fr}.phone{position:static}}
-@media(max-width:820px){.hero{grid-template-columns:1fr;gap:32px;padding:32px 0 48px}.g3,.steps{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
-.hint{overflow-wrap:anywhere;word-break:break-word}
-.stu,.home{overflow-x:hidden}
-.sg>*,.phone,.it>*{min-width:0}
 @media(max-width:900px){
  .sg{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}
  .phone{position:static;width:100%}
  .pv{max-width:100%}
+ .hero{grid-template-columns:1fr;gap:32px;padding:32px 0 48px}
+ .g3,.steps{grid-template-columns:1fr}
+ .row2{grid-template-columns:1fr}
 }
 @media(max-width:600px){
  .stb{padding:10px 12px;position:static}
@@ -209,7 +211,6 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
  .it .ib{flex:1 1 auto}
  .sec{padding:40px 0}
  .sec h2{font-size:28px}
- .nav{flex-wrap:wrap}
  .resgrid{grid-template-columns:1fr}
  .dc{padding:24px 18px 18px}
  .dc-qr{width:180px;height:180px}
@@ -228,10 +229,15 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
 </style>
 </head>
 <body>
+<noscript>
+<h1>ShareBio – Tạo link in bio miễn phí, đẹp và có nhạc nền</h1>
+<p>ShareBio giúp bạn gom mọi liên kết vào một trang: ảnh riêng cho từng link, 7 giao diện, nhạc nền và danh thiếp QR. Bật JavaScript để sử dụng.</p>
+</noscript>
 <div id="app"></div>
 <div class="toast" id="toast"></div>
 <script>
 const FB={apiKey:"AIzaSyAwVYxzWjV8-Tbb37Ef-kRM1IQOuDvMolA",authDomain:"sharebio-f5702.firebaseapp.com",projectId:"sharebio-f5702",storageBucket:"sharebio-f5702.firebasestorage.app",messagingSenderId:"785649916853",appId:"1:785649916853:web:000bfc35a334ee40e217fc",measurementId:"G-5M6MS8WZSR"};
+const SITE=(location.origin&&location.origin!=='null')?location.origin:'https://sharebiotdm.vercel.app';
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const safeUrl=u=>{try{const x=new URL(String(u||'').trim());return /^https?:$/.test(x.protocol)?x.href:''}catch(e){return ''}};
@@ -241,26 +247,46 @@ const THEME_OK=t=>TH.some(x=>x[0]===t)?t:'minimal';
 const SOCIALS=['Website','Facebook','Instagram','TikTok','YouTube','GitHub','Zalo','Email'];
 const slugOk=s=>/^[a-z0-9-]{2,40}$/.test(s||'');
 const uid=()=>Math.random().toString(36).slice(2,9);
-const base=()=>location.href.split('#')[0];
 const dec=s=>{try{return decodeURIComponent(s)}catch(e){return s}};
 const withTimeout=(p,ms=3000)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 const ls=(k,v)=>{try{return v===undefined?localStorage.getItem(k):(localStorage.setItem(k,v),null)}catch(e){return null}};
 const LS='sharebio_v1';
 const local=()=>{try{return JSON.parse(ls(LS))||{}}catch(e){return{}}};
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
+const getOwnerKey=()=>{let k=ls('sharebio_owner');if(!k){k=uid()+uid();ls('sharebio_owner',k);}return k;};
 const fixImgs=root=>root.querySelectorAll('img[data-fb]').forEach(i=>i.onerror=()=>i.replaceWith(i.dataset.fb));
-const blank=()=>({slug:'hoso-'+uid().slice(0,5),displayName:'',roleOrTagline:'',bio:'',avatarUrl:'',avatarImg:'',music:'',themeId:'minimal',accentColor:'',badgeText:'',socials:[],links:[],redirectRules:[]});
+const blank=()=>({slug:'hoso-'+uid().slice(0,5),displayName:'',roleOrTagline:'',bio:'',avatarUrl:'',avatarImg:'',favicon:'',music:'',themeId:'minimal',accentColor:'',badgeText:'',public:true,socials:[],links:[],redirectRules:[]});
 const NEW={socials:()=>({platform:'Website',label:'',url:''}),links:()=>({id:uid(),title:'',subtitle:'',url:'',img:'',highlight:false,clicks:0,active:true}),redirectRules:()=>({id:uid(),code:'',targetUrl:'',mode:'instant',delaySeconds:5,clicks:0,active:true})};
 const DEMO={slug:'lan-anh',displayName:'Lan Anh',roleOrTagline:'Thiết kế sản phẩm · Hà Nội',bio:'Tôi làm giao diện cho những sản phẩm nhỏ nhưng có cá tính.\nĐang nhận dự án freelance từ tháng 1.',avatarUrl:'',avatarImg:'',music:'',themeId:'brutal',accentColor:'',badgeText:'Đang nhận dự án',socials:[{platform:'Instagram',label:'Instagram',url:'https://instagram.com'}],links:[{id:'a',title:'Portfolio 2026',subtitle:'Các dự án chọn lọc',url:'https://example.com',highlight:true,clicks:0,active:true},{id:'b',title:'Đặt lịch tư vấn',subtitle:'30 phút, miễn phí',url:'https://example.com',highlight:false,clicks:0,active:true}],redirectRules:[]};
-const FEAT=[['Ảnh cho từng link','Mỗi liên kết có ảnh riêng. Chạm vào ảnh là mở đúng trang đó.'],['Đổi giao diện tức thì','Bảy phong cách, mỗi cái có nền chuyển động và hiệu ứng vào trang riêng.'],['Xem trước trực tiếp','Bản xem trước cập nhật khi bạn gõ, chuyển được giữa mobile và desktop.'],['Chuyển hướng thông minh','Tạo mã ngắn, chuyển ngay hoặc đếm ngược, và xem số lượt bấm.'],['Nhạc nền','Dán link YouTube hoặc file mp3, khách bấm một lần là nghe.'],['Lưu trên đám mây','Lưu lên Firebase khi có mạng, mất mạng vẫn giữ bản sao trên máy.']];
+const FEAT=[['Ảnh cho từng link','Mỗi liên kết có ảnh riêng. Chạm vào ảnh là mở đúng trang đó.'],['Đổi giao diện tức thì','Bảy phong cách, mỗi cái có nền chuyển động và hiệu ứng vào trang riêng.'],['Xem trước trực tiếp','Bản xem trước cập nhật khi bạn gõ, chuyển được giữa mobile và desktop.'],['Chuyển hướng thông minh','Tạo mã ngắn, chuyển ngay hoặc đếm ngược, và xem số lượt bấm.'],['Nhạc nền','Dán link YouTube hoặc file mp3, khách bấm một lần là nghe.'],['Danh thiếp QR','Mỗi hồ sơ có một thẻ danh thiếp với mã QR để quét là mở ngay.']];
 const STEPS=[['Điền thông tin','Tên, vai trò, lời giới thiệu và ảnh đại diện.'],['Thêm link và ảnh','Mỗi link cần một ảnh đúng với thứ bạn đang giới thiệu.'],['Chọn giao diện','Xem trước ngay bên cạnh, đổi đến khi thấy đúng bạn.']];
-const FAQ=[['Tôi có cần tạo tài khoản không?','Hiện tại không. Hồ sơ gắn với đường dẫn bạn chọn, nên hãy chọn một slug riêng và dễ nhớ.'],['Ảnh có bị nặng không?','Ảnh được thu nhỏ tự động trước khi lưu. Nếu hồ sơ quá nặng, app sẽ báo để bạn giảm số ảnh.'],['Nhạc dùng link nào?','Dán link YouTube (youtu.be hoặc youtube.com/watch) hoặc link trực tiếp tới file .mp3. Video nào chặn nhúng thì không phát được.'],['Mã chuyển hướng dùng thế nào?','Tạo mã trong mục Chuyển hướng, rồi chia sẻ đường dẫn dạng #/r/mã.']];
+const FAQ=[['Link in bio là gì?','Là một trang duy nhất gom tất cả liên kết của bạn: Instagram, TikTok, Zalo, sản phẩm, bài viết. Bạn chỉ cần dán một đường link vào phần tiểu sử trên mạng xã hội.'],['ShareBio có miễn phí không?','Có. Tạo hồ sơ, thêm link, chọn giao diện và nhận danh thiếp QR đều miễn phí.'],['Làm sao để có link in bio có nhạc nền?','Trong trình tạo, dán link YouTube hoặc link file mp3 vào mục Nhạc nền. Khách mở trang sẽ được nghe nhạc sau một lần chạm.'],['Dùng ShareBio trên Instagram và TikTok được không?','Được. Đặt đường dẫn ShareBio vào phần tiểu sử của Instagram hoặc TikTok, mọi link trong trang sẽ mở được từ đó.'],['Ảnh có bị nặng không?','Ảnh được thu nhỏ tự động trước khi lưu. Nếu hồ sơ quá nặng, app sẽ báo để bạn giảm số ảnh.'],['Mã chuyển hướng dùng thế nào?','Tạo mã trong mục Chuyển hướng, rồi chia sẻ đường dẫn dạng /r/mã.']];
+const FX_POS=[[8,12,70,14],[72,6,110,18],[20,58,56,12],[78,52,90,16],[40,84,64,20],[60,30,44,11],[5,90,80,17]];
 
-let DB=null,D=null,TM=null,AU=null,YT=null;
+let DB=null,D=null,TM=null,YT=null,AU=null,DIR=null,HIST=[],ARMED=false;
+let MUS={url:'',id:'',playing:false,want:false,muted:true,unlocked:false};
 try{ if(window.firebase){ if(!firebase.apps.length) firebase.initializeApp(FB); DB=firebase.firestore(); } }catch(e){ DB=null; }
+const DEFAV=document.getElementById('fav').getAttribute('href');
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400);}
 
-/* ---------- image upload: resize to 320px JPEG ---------- */
+/* ---------- SEO ---------- */
+function setMetaName(n,c){let m=document.querySelector(`meta[name="${n}"]`);if(!m){m=document.createElement('meta');m.name=n;document.head.appendChild(m);}m.content=c;}
+function setMetaProp(p,c){let m=document.querySelector(`meta[property="${p}"]`);if(!m){m=document.createElement('meta');m.setAttribute('property',p);document.head.appendChild(m);}m.content=c;}
+function setLink(r,h){let l=document.querySelector(`link[rel="${r}"]`);if(!l){l=document.createElement('link');l.rel=r;document.head.appendChild(l);}l.href=h;}
+function setJsonLd(obj){let s=document.getElementById('ld');if(!obj){if(s)s.remove();return;}if(!s){s=document.createElement('script');s.type='application/ld+json';s.id='ld';document.head.appendChild(s);}s.textContent=JSON.stringify(obj);}
+function seo({title,desc,path,index=true,img=''}){
+ document.title=title;
+ const url=SITE+path;
+ setMetaName('description',desc);
+ setMetaName('robots',index?'index,follow':'noindex,nofollow');
+ setLink('canonical',url);
+ setMetaProp('og:title',title); setMetaProp('og:description',desc); setMetaProp('og:url',url); setMetaProp('og:type','website');
+ if(img) setMetaProp('og:image',img);
+ setMetaName('twitter:card',img?'summary_large_image':'summary');
+}
+
+/* ---------- image upload ---------- */
 function pickImage(cb){
  const i=document.createElement('input'); i.type='file'; i.accept='image/*';
  i.onchange=()=>{
@@ -272,6 +298,22 @@ function pickImage(cb){
    const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
    cb(c.toDataURL('image/jpeg',.82));
+  };im.src=r.result;};
+  r.readAsDataURL(f);
+ };
+ i.click();
+}
+function pickFavicon(cb){
+ const i=document.createElement('input'); i.type='file'; i.accept='image/*';
+ i.onchange=()=>{
+  const f=i.files[0]; if(!f) return;
+  if(f.size>8e6) return toast('Ảnh quá lớn, tối đa 8 MB');
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{
+   const n=128,c=document.createElement('canvas');c.width=c.height=n;
+   const s=Math.min(im.width,im.height),sx=(im.width-s)/2,sy=(im.height-s)/2;
+   c.getContext('2d').drawImage(im,sx,sy,s,s,0,0,n,n);
+   cb(c.toDataURL('image/png'));
   };im.src=r.result;};
   r.readAsDataURL(f);
  };
@@ -291,6 +333,14 @@ async function getRedirect(code){
  let r=null;
  if(DB) r=await withTimeout(DB.collection('redirects').doc(code).get().then(s=>s.exists?s.data():null).catch(()=>null));
  return r||local().redirects?.[code]||null;
+}
+function histPush(c){
+ let h={}; try{h=JSON.parse(ls('sharebio_hist'))||{};}catch(e){}
+ const arr=[{at:new Date().toISOString(),data:c},...(h[c.slug]||[])].slice(0,10);
+ while(arr.length){
+  h[c.slug]=arr;
+  try{localStorage.setItem('sharebio_hist',JSON.stringify(h));return;}catch(e){arr.pop();}
+ }
 }
 async function saveProfile(p,rec=true){
  const d=local(); d.profiles=d.profiles||{}; d.redirects=d.redirects||{};
@@ -319,53 +369,18 @@ async function bumpClick(slug,list,id){
  it.clicks=(+it.clicks||0)+1;
  await withTimeout(saveProfile(p,false),4000);
 }
-
-/* ---------- rendering ---------- */
-const FX_POS=[[8,12,70,14],[72,6,110,18],[20,58,56,12],[78,52,90,16],[40,84,64,20],[60,30,44,11],[5,90,80,17]];
-function fxHTML(){return `<div class="fx" aria-hidden="true">${FX_POS.map((f,k)=>`<i style="--x:${f[0]}%;--y:${f[1]}%;--s:${f[2]}px;--d:${f[3]}s;--dl:${-k*2}s;--mx:${k%2?70:-60}px;--my:${k%3?-90:80}px;--r:${k*45}deg"></i>`).join('')}</div>`;}
-function profileHTML(p){
- const links=(p.links||[]).filter(l=>l.active!==false&&safeUrl(l.url));
- const socials=(p.socials||[]).filter(s=>safeUrl(s.url));
- const img=p.avatarImg||safeUrl(p.avatarUrl);
- const ini=esc((p.displayName||'?').trim().charAt(0).toUpperCase());
- const av=img?`<img alt="" src="${esc(img)}" data-fb="${ini}">`:ini;
- const ac=safeColor(p.accentColor);
- const mu=safeUrl(p.music);
- return `${fxHTML()}<div class="wrap"${ac?` style="--acc:${ac}"`:''}>
-<div class="av">${av}</div>
-<h1 class="hn">${esc(p.displayName||'Tên của bạn')}</h1>
-${p.roleOrTagline?`<p class="hr">${esc(p.roleOrTagline)}</p>`:''}
-${p.badgeText?`<span class="badge">${esc(p.badgeText)}</span>`:''}
-${p.bio?`<p class="bd">${esc(p.bio)}</p>`:''}
-${mu?`<button class="mplay" data-music="${esc(mu)}">♪ Bật nhạc</button>`:''}
-${socials.length?`<div class="soc">${socials.map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.label||s.platform)}</a>`).join('')}</div>`:''}
-<div>${links.map((l,k)=>`<a class="lk${l.highlight?' hl':''}" href="${esc(safeUrl(l.url))}" data-id="${esc(l.id)}" style="--i:${k}"><span class="th">${l.img?`<img alt="" src="${esc(l.img)}">`:''}</span><span class="tx"><span class="tt">${esc(l.title)}</span>${l.subtitle?`<span class="sub">${esc(l.subtitle)}</span>`:''}</span><span class="ct">${+l.clicks||0}</span></a>`).join('')}</div>
-<p class="ft">Tạo bằng ShareBio</p>
-</div>`;
+async function loadHist(){
+ const box=$('#hist'); if(!box) return;
+ const slug=D.slug;
+ if(!slugOk(slug)){box.innerHTML='<p class="hint">Lưu hồ sơ lần đầu để bắt đầu có lịch sử.</p>';HIST=[];return;}
+ let items=[];
+ if(DB){const s=await withTimeout(DB.collection('profiles').doc(slug).collection('history').orderBy('at','desc').limit(20).get().catch(()=>null));if(s&&s.docs) items=s.docs.map(x=>({at:x.data().at,data:x.data().data}));}
+ if(!items.length){try{items=JSON.parse(ls('sharebio_hist'))?.[slug]||[];}catch(e){items=[];}}
+ HIST=items;
+ box.innerHTML=items.length?items.map((h,i)=>`<div class="it"><span class="hint" style="flex:1 1 180px">${esc(new Date(h.at).toLocaleString('vi-VN'))} · ${(h.data.links||[]).length} link · ${esc(h.data.themeId||'')}</span><button class="ib" data-act="restore" data-i="${i}">Khôi phục</button></div>`).join(''):'<p class="hint">Chưa có lịch sử.</p>';
 }
 
-const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
-const getOwnerKey=()=>{let k=ls('sharebio_owner');if(!k){k=uid()+uid();ls('sharebio_owner',k);}return k;};
-
-function showCard(p){
- const url=base()+'#/u/'+p.slug;
- const qr='https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data='+encodeURIComponent(url);
- const ov=document.createElement('div');
- ov.className='ov';
- ov.innerHTML=`<div class="dc" role="dialog" aria-label="Danh thiếp">
-<div class="dc-av">${p.avatarImg?`<img alt="" src="${esc(p.avatarImg)}">`:esc((p.displayName||'?').trim().charAt(0).toUpperCase())}</div>
-<h2>${esc(p.displayName||p.slug)}</h2>
-${p.roleOrTagline?`<p>${esc(p.roleOrTagline)}</p>`:''}
-<img class="dc-qr" alt="Mã QR hồ sơ" src="${esc(qr)}">
-<small>${esc(url)}</small>
-<button class="btn" id="dcx">Đóng</button>
-</div>`;
- document.body.appendChild(ov);
- const close=()=>ov.remove();
- ov.onclick=e=>{ if(e.target===ov) close(); };
- $('#dcx',ov).onclick=close;
-}
-let DIR=null;
+/* ---------- directory and search ---------- */
 async function loadDirectory(){
  const map={};
  const L=local().profiles||{};
@@ -392,7 +407,7 @@ function searchDir(q){
 function renderResults(list,q){
  const box=$('#res'); if(!box) return;
  if(!q.trim()){box.innerHTML='';return;}
- box.innerHTML=list.length?list.map(p=>`<a class="rc" href="#/u/${esc(p.slug)}"><span class="av2">${p.avatarImg?`<img alt="" src="${esc(p.avatarImg)}">`:esc((p.displayName||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(p.displayName||p.slug)}</b><span>${esc(p.roleOrTagline||'')}</span></div></a>`).join(''):'<p class="hint">Chưa thấy ai khớp. Thử từ khoá khác.</p>';
+ box.innerHTML=list.length?list.map(p=>`<a class="rc" href="/u/${esc(p.slug)}"><span class="av2">${p.avatarImg?`<img alt="" src="${esc(p.avatarImg)}">`:esc((p.displayName||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(p.displayName||p.slug)}</b><span>${esc(p.roleOrTagline||'')}</span></div></a>`).join(''):'<p class="hint">Chưa thấy ai khớp. Thử từ khoá khác.</p>';
 }
 function wireSearch(){
  const inp=$('#q'); if(!inp) return;
@@ -401,33 +416,14 @@ function wireSearch(){
  DIR=null; run();
  loadDirectory().then(run);
 }
-function showHome(){
- document.title='ShareBio — Trang Link-in-Bio của bạn';
- $('#app').innerHTML=`<div class="home">
-<nav class="nav"><a class="logo" href="#/">ShareBio</a><div class="acts"><a class="btn ghost" href="#/studio">Trình tạo</a></div></nav>
-<section class="hero"><div><h1>Một đường link cho tất cả những gì bạn làm.</h1><p class="lead">Mỗi thứ bạn giới thiệu có một ảnh riêng. Khách chạm vào ảnh là tới đúng nơi đó.</p><div class="acts"><a class="btn" href="#/studio">Tạo hồ sơ của bạn</a><a class="btn ghost" href="#demo">Xem các giao diện</a></div></div>
-<div class="mini"><div class="tb" data-theme="brutal">${profileHTML({...DEMO,themeId:'brutal'})}</div></div></section>
-<section class="sec" id="tim"><h2>Tìm bio của người khác</h2><input class="srch" id="q" placeholder="Tìm theo tên, vai trò, đường dẫn hoặc nội dung giới thiệu..."><div class="resgrid" id="res"></div></section>
-<section class="sec" id="demo"><h2>Bảy giao diện, mỗi cái một nhịp.</h2><div class="demo">${TH.map(([v,n,d])=>`<figure><div class="mini"><div class="tb" data-theme="${v}">${profileHTML({...DEMO,themeId:v})}</div></div><figcaption><b>${n}</b>${d}</figcaption></figure>`).join('')}</div></section>
-<section class="sec"><h2>Mọi thứ cần có, không thừa.</h2><div class="g3">${FEAT.map(([t,d])=>`<div class="c"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></section>
-<section class="sec"><h2>Ba bước để có hồ sơ.</h2><div class="steps">${STEPS.map(([t,d])=>`<div><b>${t}</b><p>${d}</p></div>`).join('')}</div></section>
-<section class="sec"><h2>Câu hỏi thường gặp</h2>${FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
-<footer><span>ShareBio · Một đường link cho hồ sơ của bạn</span><a href="#/studio">Mở trình tạo</a></footer>
-</div>`;
- fixImgs($('#app'));
- wireSearch();
-}
 
-/* ---------- public profile ---------- */
-const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);return m?m[1]:''};
-let MUS={url:'',id:'',playing:false,want:false,muted:true,unlocked:false};
-let ARMED=false;
-const DEFAV=document.getElementById('fav').getAttribute('href');
-const setFav=s=>{
+/* ---------- music ---------- */
+function setFav(s){
  if(!s) return;
  document.querySelectorAll('link[rel*="icon"]').forEach(l=>l.remove());
  const l=document.createElement('link'); l.rel='icon'; l.href=s; document.head.appendChild(l);
-};
+}
+const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);return m?m[1]:''};
 function musicBtns(){document.querySelectorAll('.mplay').forEach(b=>{
  b.textContent=!MUS.url?'♪ Bật nhạc':(!MUS.playing?'♪ Chạm để nghe nhạc':(MUS.muted?'♪ Chạm để bật tiếng':'❚❚ Tạm dừng'));
  b.classList.toggle('nudge',!!MUS.url&&(!MUS.playing||MUS.muted));
@@ -466,71 +462,79 @@ function musicPause(){if(YT)ytCmd('pauseVideo');if(AU)AU.pause();MUS.playing=fal
 function musicStop(){if(YT){YT.remove();YT=null;}if(AU){AU.pause();AU=null;}MUS={url:'',id:'',playing:false,want:false,muted:true,unlocked:MUS.unlocked};}
 function armGesture(){
  if(ARMED) return; ARMED=true;
- const go=()=>{
-  MUS.unlocked=true;
-  if(!MUS.url) return;
-  if(!MUS.playing) musicStart(MUS.url);
-  unmuteNow();
- };
+ const go=()=>{ MUS.unlocked=true; if(!MUS.url) return; if(!MUS.playing) musicStart(MUS.url); unmuteNow(); };
  ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,go,{passive:true}));
-}
-function pickFavicon(cb){
- const i=document.createElement('input'); i.type='file'; i.accept='image/*';
- i.onchange=()=>{
-  const f=i.files[0]; if(!f) return;
-  if(f.size>8e6) return toast('Ảnh quá lớn, tối đa 8 MB');
-  const r=new FileReader();
-  r.onload=()=>{const im=new Image();im.onload=()=>{
-   const n=128, c=document.createElement('canvas'); c.width=c.height=n;
-   const s=Math.min(im.width,im.height), sx=(im.width-s)/2, sy=(im.height-s)/2;
-   c.getContext('2d').drawImage(im,sx,sy,s,s,0,0,n,n);
-   cb(c.toDataURL('image/png'));
-  };im.src=r.result;};
-  r.readAsDataURL(f);
- };
- i.click();
 }
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&MUS.url&&MUS.want&&!MUS.playing) musicStart(MUS.url);
 });
-let HIST=[];
-function redraw(){
- $('#form').innerHTML=formHTML();
- document.querySelectorAll('#form [data-k]').forEach(el=>{ if(el.type==='checkbox') el.checked=D[el.dataset.k]!==false; else el.value=(el.dataset.k==='favicon'&&String(D.favicon||'').startsWith('data:'))?'':(D[el.dataset.k]??''); });
- themes(); lists(); preview(); loadHist();
+
+/* ---------- rendering helpers ---------- */
+function fxHTML(){return `<div class="fx" aria-hidden="true">${FX_POS.map((f,k)=>`<i style="--x:${f[0]}%;--y:${f[1]}%;--s:${f[2]}px;--d:${f[3]}s;--dl:${-k*2}s;--mx:${k%2?70:-60}px;--my:${k%3?-90:80}px;--r:${k*45}deg"></i>`).join('')}</div>`;}
+function profileHTML(p){
+ const links=(p.links||[]).filter(l=>l.active!==false&&safeUrl(l.url));
+ const socials=(p.socials||[]).filter(s=>safeUrl(s.url));
+ const img=p.avatarImg||safeUrl(p.avatarUrl);
+ const ini=esc((p.displayName||'?').trim().charAt(0).toUpperCase());
+ const av=img?`<img alt="" src="${esc(img)}" data-fb="${ini}">`:ini;
+ const ac=safeColor(p.accentColor);
+ const mu=safeUrl(p.music);
+ return `${fxHTML()}<div class="wrap"${ac?` style="--acc:${ac}"`:''}>
+<div class="av">${av}</div>
+<h1 class="hn">${esc(p.displayName||'Tên của bạn')}</h1>
+${p.roleOrTagline?`<p class="hr">${esc(p.roleOrTagline)}</p>`:''}
+${p.badgeText?`<span class="badge">${esc(p.badgeText)}</span>`:''}
+${p.bio?`<p class="bd">${esc(p.bio)}</p>`:''}
+${mu?`<button class="mplay" data-music="${esc(mu)}">♪ Bật nhạc</button>`:''}
+${socials.length?`<div class="soc">${socials.map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.label||s.platform)}</a>`).join('')}</div>`:''}
+<div>${links.map((l,k)=>`<a class="lk${l.highlight?' hl':''}" href="${esc(safeUrl(l.url))}" data-id="${esc(l.id)}" style="--i:${k}"><span class="th">${l.img?`<img alt="" src="${esc(l.img)}">`:''}</span><span class="tx"><span class="tt">${esc(l.title)}</span>${l.subtitle?`<span class="sub">${esc(l.subtitle)}</span>`:''}</span><span class="ct">${+l.clicks||0}</span></a>`).join('')}</div>
+<p class="ft">Tạo bằng ShareBio</p>
+</div>`;
 }
-function histPush(c){
- let h={}; try{h=JSON.parse(ls('sharebio_hist'))||{};}catch(e){}
- const arr=[{at:new Date().toISOString(),data:c},...(h[c.slug]||[])].slice(0,10);
- while(arr.length){
-  h[c.slug]=arr;
-  try{localStorage.setItem('sharebio_hist',JSON.stringify(h));return;}catch(e){arr.pop();}
- }
+
+/* ---------- pages ---------- */
+function showHome(){
+ seo({title:'ShareBio – Tạo link in bio miễn phí, đẹp và có nhạc nền',desc:'Tạo trang link in bio miễn phí cho Instagram, TikTok và Zalo: ảnh riêng cho từng link, 7 giao diện, nhạc nền, danh thiếp QR và link chuyển hướng ngắn.',path:'/'});
+ setJsonLd({'@context':'https://schema.org','@type':'WebApplication',name:'ShareBio',url:SITE+'/',applicationCategory:'BusinessApplication',operatingSystem:'Web',offers:{'@type':'Offer',price:'0',priceCurrency:'VND'},inLanguage:'vi'});
+ $('#app').innerHTML=`<div class="home">
+<nav class="nav"><a class="logo" href="/">ShareBio</a><div class="acts"><a class="btn ghost" href="/studio">Trình tạo</a></div></nav>
+<section class="hero"><div><h1>Link in bio miễn phí, đẹp và có nhạc nền.</h1><p class="lead">Gom mọi thứ bạn làm vào một trang. Mỗi link có ảnh riêng, khách chạm vào ảnh là tới đúng nơi đó.</p><div class="acts"><a class="btn" href="/studio">Tạo hồ sơ của bạn</a><a class="btn ghost" href="#demo">Xem các giao diện</a></div></div>
+<div class="mini"><div class="tb" data-theme="brutal">${profileHTML({...DEMO,themeId:'brutal'})}</div></div></section>
+<section class="sec" id="tim"><h2>Tìm bio của người khác</h2><input class="srch" id="q" placeholder="Tìm theo tên, vai trò, đường dẫn hoặc nội dung giới thiệu..."><div class="resgrid" id="res"></div></section>
+<section class="sec" id="demo"><h2>Bảy giao diện, mỗi cái một nhịp.</h2><div class="demo">${TH.map(([v,n,d])=>`<figure><div class="mini"><div class="tb" data-theme="${v}">${profileHTML({...DEMO,themeId:v})}</div></div><figcaption><b>${n}</b>${d}</figcaption></figure>`).join('')}</div></section>
+<section class="sec"><h2>Mọi thứ cần có, không thừa.</h2><div class="g3">${FEAT.map(([t,d])=>`<div class="c"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></section>
+<section class="sec"><h2>Ba bước để có hồ sơ.</h2><div class="steps">${STEPS.map(([t,d])=>`<div><b>${t}</b><p>${d}</p></div>`).join('')}</div></section>
+<section class="sec"><h2>Câu hỏi thường gặp</h2>${FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</section>
+<footer><span>ShareBio · Link in bio miễn phí cho Instagram, TikTok, Zalo</span><a href="/studio">Mở trình tạo</a></footer>
+</div>`;
+ fixImgs($('#app'));
+ wireSearch();
 }
-async function loadHist(){
- const box=$('#hist'); if(!box) return;
- const slug=D.slug;
- if(!slugOk(slug)){box.innerHTML='<p class="hint">Lưu hồ sơ lần đầu để bắt đầu có lịch sử.</p>';HIST=[];return;}
- let items=[];
- if(DB){const s=await withTimeout(DB.collection('profiles').doc(slug).collection('history').orderBy('at','desc').limit(20).get().catch(()=>null));if(s&&s.docs) items=s.docs.map(x=>({at:x.data().at,data:x.data().data}));}
- if(!items.length){try{items=JSON.parse(ls('sharebio_hist'))?.[slug]||[];}catch(e){items=[];}}
- HIST=items;
- box.innerHTML=items.length?items.map((h,i)=>`<div class="it"><span class="hint" style="flex:1 1 180px">${esc(new Date(h.at).toLocaleString('vi-VN'))} · ${(h.data.links||[]).length} link · ${esc(h.data.themeId||'')}</span><button class="ib" data-act="restore" data-i="${i}">Khôi phục</button></div>`).join(''):'<p class="hint">Chưa có lịch sử.</p>';
+
+function notFound(slug){
+ seo({title:'Không tìm thấy hồ sơ | ShareBio',desc:'Đường dẫn này chưa có hồ sơ ShareBio.',path:'/u/'+slug,index:false});
+ setJsonLd(null);
+ $('#app').innerHTML=`<div class="rd"><div class="box"><h2>Chưa có hồ sơ này</h2><p>Đường dẫn “${esc(slug)}” chưa được tạo.</p><p style="margin-top:20px"><a class="btn" href="/">Về trang chủ</a></p></div></div>`;
 }
+
 async function showPublic(slug){
  const app=$('#app');
  app.innerHTML='<div class="rd"><p class="hint">Đang tải hồ sơ…</p></div>';
  const p=await getProfile(slug);
- if(!p){ app.innerHTML=`<div class="rd"><div class="box"><h2>Chưa có hồ sơ này</h2><p>Đường dẫn “${esc(slug)}” chưa được tạo.</p><p style="margin-top:20px"><a class="btn" href="#/">Về trang chủ</a></p></div></div>`; return; }
- document.title=(p.displayName||'ShareBio')+' · ShareBio';
- app.innerHTML=`<div class="tb" data-theme="${THEME_OK(p.themeId)}"><div class="wrap"><div class="top"><a class="btn ghost" href="#/">ShareBio</a><button class="btn ghost" id="card">Danh thiếp</button><button class="btn ghost" id="shr">Chia sẻ</button></div></div>${profileHTML(p)}</div>`;
+ if(!p) return notFound(slug);
+ const name=p.displayName||p.slug, role=p.roleOrTagline||'';
+ const desc=(p.bio||'').replace(/\s+/g,' ').trim().slice(0,150)||`${name}${role?' · '+role:''}. Xem tất cả liên kết tại một nơi.`;
+ const isPub=p.public!==false;
+ seo({title:`${name}${role?' – '+role:''} | ShareBio`,desc,path:'/u/'+p.slug,index:isPub,img:safeUrl(p.avatarUrl)});
+ setJsonLd(isPub?{'@context':'https://schema.org','@type':'ProfilePage',name:`${name} | ShareBio`,description:desc,url:SITE+'/u/'+p.slug,mainEntity:{'@type':'Person',name,jobTitle:role||undefined,url:SITE+'/u/'+p.slug,sameAs:(p.socials||[]).map(s=>safeUrl(s.url)).filter(Boolean)}}:null);
+ app.innerHTML=`<div class="tb" data-theme="${THEME_OK(p.themeId)}"><div class="wrap"><div class="top"><a class="btn ghost" href="/">ShareBio</a><button class="btn ghost" id="card">Danh thiếp</button><button class="btn ghost" id="shr">Chia sẻ</button></div></div>${profileHTML(p)}</div>`;
  fixImgs(app);
  setFav((String(p.favicon||'').startsWith('data:image/')?p.favicon:safeUrl(p.favicon))||p.avatarImg||DEFAV);
- $('#card').onclick=()=>showCard(p);
  if(safeUrl(p.music)){musicStart(safeUrl(p.music));armGesture();musicBtns();setTimeout(musicBtns,1500);}
+ $('#card').onclick=()=>showCard(p);
  $('#shr').onclick=async()=>{try{
-  if(navigator.share){ await navigator.share({title:p.displayName||'ShareBio',url:base()+'#/u/'+p.slug}); return; }
-  await navigator.clipboard.writeText(base()+'#/u/'+p.slug); toast('Đã sao chép link hồ sơ');
+  if(navigator.share){ await navigator.share({title:name,url:SITE+'/u/'+p.slug}); return; }
+  await navigator.clipboard.writeText(SITE+'/u/'+p.slug); toast('Đã sao chép link hồ sơ');
  }catch(e){}};
  app.onclick=e=>{
   const m=e.target.closest('.mplay');
@@ -548,16 +552,35 @@ async function showPublic(slug){
  };
 }
 
-/* ---------- redirect ---------- */
+function showCard(p){
+ const url=SITE+'/u/'+p.slug;
+ const qr='https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=12&data='+encodeURIComponent(url);
+ const ov=document.createElement('div');
+ ov.className='ov';
+ ov.innerHTML=`<div class="dc" role="dialog" aria-label="Danh thiếp">
+<div class="dc-av">${p.avatarImg?`<img alt="" src="${esc(p.avatarImg)}">`:esc((p.displayName||'?').trim().charAt(0).toUpperCase())}</div>
+<h2>${esc(p.displayName||p.slug)}</h2>
+${p.roleOrTagline?`<p>${esc(p.roleOrTagline)}</p>`:''}
+<img class="dc-qr" alt="Mã QR hồ sơ" src="${esc(qr)}">
+<small>${esc(url)}</small>
+<button class="btn" id="dcx">Đóng</button>
+</div>`;
+ document.body.appendChild(ov);
+ const close=()=>ov.remove();
+ ov.onclick=e=>{ if(e.target===ov) close(); };
+ $('#dcx',ov).onclick=close;
+}
+
 async function doRedirect(code){
  const app=$('#app');
+ seo({title:'Chuyển hướng | ShareBio',desc:'Đang chuyển đến liên kết.',path:'/r/'+code,index:false});
  const r=code?await getRedirect(code):null;
  const u=r&&r.active!==false?safeUrl(r.targetUrl):'';
- if(!u){ app.innerHTML=`<div class="rd"><div class="box"><h2>Không tìm thấy liên kết</h2><p>Mã này không tồn tại hoặc đang tạm tắt.</p><p style="margin-top:20px"><a class="btn" href="#/">Về trang chủ</a></p></div></div>`; return; }
+ if(!u){ app.innerHTML=`<div class="rd"><div class="box"><h2>Không tìm thấy liên kết</h2><p>Mã này không tồn tại hoặc đang tạm tắt.</p><p style="margin-top:20px"><a class="btn" href="/">Về trang chủ</a></p></div></div>`; return; }
  if(r.mode!=='countdown'){ await withTimeout(bumpClick(r.slug,'redirectRules',r.id),2500); location.replace(u); return; }
  bumpClick(r.slug,'redirectRules',r.id);
  let n=Math.min(60,Math.max(1,+r.delaySeconds||5));
- app.innerHTML=`<div class="rd"><div class="box"><p>Bạn sắp được chuyển đến</p><p class="hint" style="word-break:break-all;margin:8px 0">${esc(u)}</p><div class="cd" id="cd">${n}</div><p>giây nữa</p><div class="acts" style="justify-content:center;margin-top:18px"><a class="btn" href="${esc(u)}">Đi ngay</a><a class="btn ghost" href="#/">Huỷ</a></div></div></div>`;
+ app.innerHTML=`<div class="rd"><div class="box"><p>Bạn sắp được chuyển đến</p><p class="hint" style="word-break:break-all;margin:8px 0">${esc(u)}</p><div class="cd" id="cd">${n}</div><p>giây nữa</p><div class="acts" style="justify-content:center;margin-top:18px"><a class="btn" href="${esc(u)}">Đi ngay</a><a class="btn ghost" href="/">Huỷ</a></div></div></div>`;
  TM=setInterval(()=>{ n--; const c=$('#cd'); if(c) c.textContent=n; if(n<=0){ clearInterval(TM); location.replace(u); } },1000);
 }
 
@@ -566,9 +589,10 @@ async function showStudio(q){
  const s=new URLSearchParams(q||'').get('slug')||ls('sharebio_last')||'';
  const p=await getProfile(s);
  D={...blank(),...(p?JSON.parse(JSON.stringify(p)):{})};
- document.title='ShareBio · Trình tạo';
+ seo({title:'Trình tạo ShareBio',desc:'Tạo và chỉnh sửa trang link in bio của bạn.',path:'/studio',index:false});
+ setJsonLd(null);
  $('#app').innerHTML=`<div class="stu" id="stu">
-<header class="stb"><a class="logo" href="#/">ShareBio</a><div class="acts"><button class="btn ghost" data-act="dev">Xem: Mobile</button><button class="btn ghost" data-act="view">Mở trang</button><button class="btn ghost" data-act="copy">Sao chép link</button><button class="btn ghost" data-act="export">Xuất JSON</button><button class="btn" data-act="save">Lưu hồ sơ</button></div></header>
+<header class="stb"><a class="logo" href="/">ShareBio</a><div class="acts"><button class="btn ghost" data-act="dev">Xem: Mobile</button><button class="btn ghost" data-act="view">Mở trang</button><button class="btn ghost" data-act="copy">Sao chép link</button><button class="btn ghost" data-act="export">Xuất JSON</button><button class="btn" data-act="save">Lưu hồ sơ</button></div></header>
 <div class="sg"><div id="form"></div><aside class="phone"><div class="pv" id="pv"></div></aside></div>
 </div>`;
  redraw();
@@ -592,18 +616,23 @@ function formHTML(){return `
 <div class="fld"><label>Nhạc nền (link YouTube hoặc link .mp3, tuỳ chọn)</label><input data-k="music" placeholder="https://youtu.be/..."></div></div>
 <div class="pn"><h3>Mạng xã hội</h3><div id="lSoc"></div><button class="btn ghost" data-act="add" data-list="socials">+ Thêm mạng xã hội</button></div>
 <div class="pn"><h3>Liên kết chính</h3><p class="hint">Mỗi liên kết cần một ảnh. Chạm vào ảnh sẽ mở đúng đường link đó.</p><div id="lLinks"></div><button class="btn ghost" data-act="add" data-list="links">+ Thêm liên kết</button></div>
-<div class="pn"><h3>Chuyển hướng</h3><p class="hint">Mỗi mã tạo một đường dẫn có dạng #/r/mã, gắn với địa chỉ trang của bạn.</p><div id="lRules"></div><button class="btn ghost" data-act="add" data-list="redirectRules">+ Thêm mã chuyển hướng</button></div>`;}
+<div class="pn"><h3>Chuyển hướng</h3><p class="hint">Mỗi mã tạo một đường dẫn có dạng ${esc(SITE)}/r/mã.</p><div id="lRules"></div><button class="btn ghost" data-act="add" data-list="redirectRules">+ Thêm mã chuyển hướng</button></div>`;}
 function themes(){$('#themes').innerHTML=TH.map(([v,n])=>`<button class="chip" data-act="pick" data-v="${v}" aria-pressed="${D.themeId===v}">${n}</button>`).join('');}
 function lists(){
  const mv=(L,i)=>`<button class="ib" data-act="up" data-list="${L}" data-i="${i}" aria-label="Lên">↑</button><button class="ib" data-act="down" data-list="${L}" data-i="${i}" aria-label="Xuống">↓</button><button class="ib" data-act="del" data-list="${L}" data-i="${i}">Xoá</button>`;
  $('#lSoc').innerHTML=D.socials.map((s,i)=>`<div class="it"><select data-l="socials" data-i="${i}" data-f="platform">${SOCIALS.map(x=>`<option${x===s.platform?' selected':''}>${x}</option>`).join('')}</select><input data-l="socials" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(s.url)}">${mv('socials',i)}</div>`).join('');
  $('#lLinks').innerHTML=D.links.map((l,i)=>`<div class="it">${l.img?`<img class="thumb" src="${esc(l.img)}" alt="">`:'<span class="need">Thiếu ảnh</span>'}<button class="ib" data-act="img" data-list="links" data-i="${i}">${l.img?'Đổi ảnh':'Tải ảnh'}</button><input data-l="links" data-i="${i}" data-f="title" placeholder="Tiêu đề" value="${esc(l.title)}"><input data-l="links" data-i="${i}" data-f="subtitle" placeholder="Mô tả ngắn" value="${esc(l.subtitle)}"><input data-l="links" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(l.url)}"><label class="ck"><input type="checkbox" data-l="links" data-i="${i}" data-f="highlight" ${l.highlight?'checked':''}> Nổi bật</label>${mv('links',i)}</div>`).join('');
- $('#lRules').innerHTML=D.redirectRules.map((r,i)=>`<div class="it"><input data-l="redirectRules" data-i="${i}" data-f="code" placeholder="ma-code" value="${esc(r.code)}"><input data-l="redirectRules" data-i="${i}" data-f="targetUrl" placeholder="https://..." value="${esc(r.targetUrl)}"><select data-l="redirectRules" data-i="${i}" data-f="mode"><option value="instant"${r.mode!=='countdown'?' selected':''}>Tức thì</option><option value="countdown"${r.mode==='countdown'?' selected':''}>Đếm ngược</option></select><input class="sm" type="number" min="1" max="60" data-l="redirectRules" data-i="${i}" data-f="delaySeconds" value="${r.delaySeconds||5}"><label class="ck"><input type="checkbox" data-l="redirectRules" data-i="${i}" data-f="active" ${r.active!==false?'checked':''}> Bật</label>${mv('redirectRules',i)}<span class="hint" style="flex-basis:100%">${esc(base()+'#/r/'+(r.code||'...'))}</span></div>`).join('');
+ $('#lRules').innerHTML=D.redirectRules.map((r,i)=>`<div class="it"><input data-l="redirectRules" data-i="${i}" data-f="code" placeholder="ma-code" value="${esc(r.code)}"><input data-l="redirectRules" data-i="${i}" data-f="targetUrl" placeholder="https://..." value="${esc(r.targetUrl)}"><select data-l="redirectRules" data-i="${i}" data-f="mode"><option value="instant"${r.mode!=='countdown'?' selected':''}>Tức thì</option><option value="countdown"${r.mode==='countdown'?' selected':''}>Đếm ngược</option></select><input class="sm" type="number" min="1" max="60" data-l="redirectRules" data-i="${i}" data-f="delaySeconds" value="${r.delaySeconds||5}"><label class="ck"><input type="checkbox" data-l="redirectRules" data-i="${i}" data-f="active" ${r.active!==false?'checked':''}> Bật</label>${mv('redirectRules',i)}<span class="hint" style="flex-basis:100%">${esc(SITE+'/r/'+(r.code||'...'))}</span></div>`).join('');
 }
 function preview(){
  const pv=$('#pv'); if(!pv) return;
  pv.innerHTML=`<div class="tb still" data-theme="${THEME_OK(D.themeId)}" style="min-height:100%">${profileHTML(D)}</div>`;
  fixImgs(pv);
+}
+function redraw(){
+ $('#form').innerHTML=formHTML();
+ document.querySelectorAll('#form [data-k]').forEach(el=>{ if(el.type==='checkbox') el.checked=D[el.dataset.k]!==false; else el.value=(el.dataset.k==='favicon'&&String(D.favicon||'').startsWith('data:'))?'':(D[el.dataset.k]??''); });
+ themes(); lists(); preview(); loadHist();
 }
 function onInput(e){
  const t=e.target;
@@ -631,7 +660,7 @@ function onClick(e){
   return;
  }
  else if(act==='dev'){ const pv=$('#pv'); pv.classList.toggle('desk'); b.textContent=pv.classList.contains('desk')?'Xem: Desktop':'Xem: Mobile'; return; }
- else if(act==='view'){ if(slugOk(D.slug)) window.open(base()+'#/u/'+D.slug,'_blank'); else toast('Hãy đặt slug trước'); return; }
+ else if(act==='view'){ if(slugOk(D.slug)) window.open(SITE+'/u/'+D.slug,'_blank'); else toast('Hãy đặt slug trước'); return; }
  else if(act==='copy'){ copyLink(); return; }
  else if(act==='export'){ exportJSON(); return; }
  else if(act==='save'){ saveDraft(); return; }
@@ -641,7 +670,7 @@ function onClick(e){
 }
 async function copyLink(){
  if(!slugOk(D.slug)) return toast('Hãy đặt slug trước khi sao chép');
- try{ await navigator.clipboard.writeText(base()+'#/u/'+D.slug); toast('Đã sao chép link hồ sơ'); }
+ try{ await navigator.clipboard.writeText(SITE+'/u/'+D.slug); toast('Đã sao chép link hồ sơ'); }
  catch(e){ toast('Không sao chép được, hãy thử lại'); }
 }
 function exportJSON(){
@@ -664,12 +693,12 @@ async function saveDraft(){
  D.slug=slug; D.music=safeUrl(D.music); D.favicon=String(D.favicon||'').startsWith('data:image/')?D.favicon:safeUrl(D.favicon);
  D.redirectRules.forEach((r,i)=>{ r.code=codes[i]; });
  if(JSON.stringify(D).length>900000) return toast('Ảnh đang quá nặng. Hãy giảm số ảnh hoặc dùng link ảnh');
- const f=document.querySelector('[data-k=slug]'); if(f) f.value=slug;
  D.ownerKey=getOwnerKey();
  if(DB){
   const r=await withTimeout(DB.collection('profiles').doc(slug).get().then(s=>s.exists?s.data():null).catch(()=>null),4000);
   if(r&&r.ownerKey&&r.ownerKey!==D.ownerKey) return toast('Đường dẫn này đã có người khác dùng. Hãy chọn đường dẫn khác');
  }
+ const f=document.querySelector('[data-k=slug]'); if(f) f.value=slug;
  const ok=await saveProfile(D);
  ls('sharebio_last',slug);
  preview();
@@ -680,18 +709,20 @@ async function saveDraft(){
 /* ---------- router ---------- */
 function route(){
  clearInterval(TM);
- setFav(DEFAV);
  musicStop();
- const h=location.hash;
- if(h.startsWith('#/u/')) return showPublic(dec(h.slice(4)));
- if(h.startsWith('#/r/')) return doRedirect(dec(h.slice(4)));
- if(h.startsWith('#/studio')) return showStudio(h.split('?')[1]);
+ setFav(DEFAV);
+ const p=location.pathname.replace(/\/+$/,'')||'/';
+ if(p.startsWith('/u/')) return showPublic(dec(p.slice(3)));
+ if(p.startsWith('/r/')) return doRedirect(dec(p.slice(3)));
+ if(p==='/studio') return showStudio(location.search);
  showHome();
 }
-addEventListener('hashchange',route);
 (function boot(){
+ if(location.hash.startsWith('#/u/')){location.replace('/u/'+encodeURIComponent(location.hash.slice(4)));return;}
+ if(location.hash.startsWith('#/r/')){location.replace('/r/'+encodeURIComponent(location.hash.slice(4)));return;}
+ if(location.hash.startsWith('#/studio')){location.replace('/studio'+location.search);return;}
  const q=new URLSearchParams(location.search);
- if(q.get('r')&&!location.hash){ location.hash='#/r/'+encodeURIComponent(q.get('r')); return; }
+ if(q.get('r')&&location.pathname==='/'){location.replace('/r/'+encodeURIComponent(q.get('r')));return;}
  route();
 })();
 </script>
