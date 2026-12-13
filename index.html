@@ -71,7 +71,8 @@ a{color:inherit}
 [data-theme=retro] .fx i{background:#FF6B35;border:2px solid #111;opacity:.85}
 [data-theme=retro] .fx i:nth-child(even){background:#0055FF}
 .wrap{position:relative;z-index:1;max-width:440px;margin:0 auto;padding:24px 18px 36px}
-.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.top .btn{width:100%;padding:10px 8px;font-size:14px;min-height:44px;overflow:hidden;text-overflow:ellipsis}
 .av{width:104px;height:104px;margin:8px auto 14px;border:var(--bw) solid var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh);display:grid;place-items:center;font-size:46px;font-weight:800;overflow:hidden;animation:var(--ent) .8s backwards}
 .av img{width:100%;height:100%;object-fit:cover}
 .hn{font-family:var(--h);font-size:28px;font-weight:800;text-align:center;line-height:1.15}
@@ -81,8 +82,14 @@ a{color:inherit}
 .mplay{display:table;margin:14px auto 0;padding:7px 14px;font-size:13px;font-weight:700;background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);cursor:pointer}
 .mplay.nudge{animation:nudge 1.6s ease-in-out infinite}
 [data-theme=glass] .mplay{backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.soc{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0 4px}
-.soc a{padding:8px 12px;font-size:13px;font-weight:600;background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r);text-decoration:none}
+.soc{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:18px 0 4px}
+.soc a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 10px;min-width:0;font-size:13px;font-weight:700;color:var(--fg);background:var(--card);border:var(--bw) solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);text-decoration:none;transition:transform .15s,border-color .15s}
+.soc a span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soc a:hover{transform:translateY(-2px);border-color:var(--bc,var(--acc))}
+.soc a:active{transform:translate(2px,2px);box-shadow:none}
+.soc a svg{flex:none;color:var(--bc,var(--fg))}
+.si{width:18px;height:18px;flex:none;background:var(--bc,var(--fg));-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.si-z{width:22px;height:22px;flex:none;border-radius:6px;background:var(--bc);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;line-height:1}
 .lk{display:flex;align-items:center;gap:14px;margin:12px 0;padding:10px 14px 10px 10px;background:var(--card);color:var(--fg);border:var(--bw) solid var(--bd);border-radius:var(--r);box-shadow:var(--sh);text-decoration:none;transition:transform .12s,box-shadow .12s;animation:var(--ent) .7s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i,0)*90ms)}
 .lk:hover{transform:translateY(-2px)}
 .lk:active{transform:translate(2px,2px);box-shadow:none}
@@ -470,6 +477,17 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ---------- rendering helpers ---------- */
+const SOC={Instagram:['instagram','#E4405F'],Facebook:['facebook','#1877F2'],TikTok:['tiktok','#111111'],YouTube:['youtube','#FF0000'],GitHub:['github','#181717']};
+const SOC_SVG={
+ Website:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+ Email:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
+ Zalo:'<span class="si-z" aria-hidden="true">Z</span>'
+};
+const socColor=pl=>SOC[pl]?SOC[pl][1]:(pl==='Zalo'?'#0068FF':'#15171A');
+function socIcon(pl){
+ if(SOC[pl]) return `<i class="si" aria-hidden="true" style="--ic:url(https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${SOC[pl][0]}.svg)"></i>`;
+ return SOC_SVG[pl]||'';
+}
 function fxHTML(){return `<div class="fx" aria-hidden="true">${FX_POS.map((f,k)=>`<i style="--x:${f[0]}%;--y:${f[1]}%;--s:${f[2]}px;--d:${f[3]}s;--dl:${-k*2}s;--mx:${k%2?70:-60}px;--my:${k%3?-90:80}px;--r:${k*45}deg"></i>`).join('')}</div>`;}
 function profileHTML(p){
  const links=(p.links||[]).filter(l=>l.active!==false&&safeUrl(l.url));
@@ -486,7 +504,7 @@ ${p.roleOrTagline?`<p class="hr">${esc(p.roleOrTagline)}</p>`:''}
 ${p.badgeText?`<span class="badge">${esc(p.badgeText)}</span>`:''}
 ${p.bio?`<p class="bd">${esc(p.bio)}</p>`:''}
 ${mu?`<button class="mplay" data-music="${esc(mu)}">♪ Bật nhạc</button>`:''}
-${socials.length?`<div class="soc">${socials.map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">${esc(s.label||s.platform)}</a>`).join('')}</div>`:''}
+${socials.length?`<div class="soc">${socials.map(s=>`<a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener" style="--bc:${socColor(s.platform)}">${socIcon(s.platform)}<span>${esc(s.label||s.platform)}</span></a>`).join('')}</div>`:''}
 <div>${links.map((l,k)=>`<a class="lk${l.highlight?' hl':''}" href="${esc(safeUrl(l.url))}" data-id="${esc(l.id)}" style="--i:${k}"><span class="th">${l.img?`<img alt="" src="${esc(l.img)}">`:''}</span><span class="tx"><span class="tt">${esc(l.title)}</span>${l.subtitle?`<span class="sub">${esc(l.subtitle)}</span>`:''}</span><span class="ct">${+l.clicks||0}</span></a>`).join('')}</div>
 <p class="ft">Tạo bằng ShareBio</p>
 </div>`;
