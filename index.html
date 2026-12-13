@@ -165,6 +165,14 @@ footer{border-top:1px solid #DCDAD4;padding:28px 0;display:flex;justify-content:
 [data-theme=cyber] .lk{background:rgba(12,12,12,.72)}
 [data-theme=retro] .lk{background:rgba(224,224,224,.75)}
 [data-theme=editorial] .lk{background:rgba(247,245,240,.72)}
+.srch{width:100%;padding:14px 16px;border:1px solid #DCDAD4;border-radius:14px;font-size:16px;background:#fff;font-family:inherit}
+.resgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:18px}
+.rc{display:flex;gap:12px;align-items:center;padding:14px;border:1px solid #DCDAD4;border-radius:14px;background:#fff;text-decoration:none;color:inherit}
+.rc:hover{border-color:#1C3D5A}
+.av2{display:grid;place-items:center;width:52px;height:52px;border-radius:12px;overflow:hidden;background:#EFEDE8;font-weight:800;font-size:20px;flex:none}
+.av2 img{width:100%;height:100%;object-fit:cover}
+.rc b{display:block;font-size:15px}
+.rc div span{font-size:13px;opacity:.7}
 .mplay.nudge{animation:nudge 1.6s ease-in-out infinite}
 @keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 @media(max-width:900px){.sg{grid-template-columns:1fr}.phone{position:static}}
@@ -289,12 +297,51 @@ ${socials.length?`<div class="soc">${socials.map(s=>`<a href="${esc(safeUrl(s.ur
 </div>`;
 }
 
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d').toLowerCase();
+const getOwnerKey=()=>{let k=ls('sharebio_owner');if(!k){k=uid()+uid();ls('sharebio_owner',k);}return k;};
+let DIR=null;
+async function loadDirectory(){
+ const map={};
+ const L=local().profiles||{};
+ Object.keys(L).forEach(k=>map[k]=L[k]);
+ if(DB){
+  const s=await withTimeout(DB.collection('profiles').limit(300).get().catch(()=>null),4000);
+  if(s&&s.docs) s.docs.forEach(d=>{const r=d.data(),l=map[d.id];map[d.id]=(l&&String(l.updatedAt||'')>String(r.updatedAt||''))?l:r;});
+ }
+ DIR=Object.values(map).filter(p=>p&&slugOk(p.slug)&&p.public!==false);
+ return DIR;
+}
+function searchDir(q){
+ const n=norm(q).trim(); if(!n||!DIR) return [];
+ return DIR.map(p=>{
+  const name=norm(p.displayName),role=norm(p.roleOrTagline),slug=norm(p.slug),bio=norm(p.bio);
+  let s=0;
+  if(name.startsWith(n)) s=100; else if(name.includes(n)) s=60;
+  if(slug.includes(n)) s=Math.max(s,50);
+  if(role.includes(n)) s=Math.max(s,40);
+  if(bio.includes(n)) s=Math.max(s,20);
+  return {p,s};
+ }).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,30).map(x=>x.p);
+}
+function renderResults(list,q){
+ const box=$('#res'); if(!box) return;
+ if(!q.trim()){box.innerHTML='';return;}
+ box.innerHTML=list.length?list.map(p=>`<a class="rc" href="#/u/${esc(p.slug)}"><span class="av2">${p.avatarImg?`<img alt="" src="${esc(p.avatarImg)}">`:esc((p.displayName||'?').trim().charAt(0).toUpperCase())}</span><div><b>${esc(p.displayName||p.slug)}</b><span>${esc(p.roleOrTagline||'')}</span></div></a>`).join(''):'<p class="hint">Chưa thấy ai khớp. Thử từ khoá khác.</p>';
+}
+function wireSearch(){
+ const inp=$('#q'); if(!inp) return;
+ const run=()=>{ if(!DIR){ $('#res').innerHTML='<p class="hint">Đang tải danh sách…</p>'; return; } renderResults(searchDir(inp.value),inp.value); };
+ inp.addEventListener('input',run);
+ DIR=null; run();
+ loadDirectory().then(run);
+}
 function showHome(){
  document.title='ShareBio — Trang Link-in-Bio của bạn';
  $('#app').innerHTML=`<div class="home">
 <nav class="nav"><a class="logo" href="#/">ShareBio</a><div class="acts"><a class="btn ghost" href="#/studio">Trình tạo</a></div></nav>
 <section class="hero"><div><h1>Một đường link cho tất cả những gì bạn làm.</h1><p class="lead">Mỗi thứ bạn giới thiệu có một ảnh riêng. Khách chạm vào ảnh là tới đúng nơi đó.</p><div class="acts"><a class="btn" href="#/studio">Tạo hồ sơ của bạn</a><a class="btn ghost" href="#demo">Xem các giao diện</a></div></div>
 <div class="mini"><div class="tb" data-theme="brutal">${profileHTML({...DEMO,themeId:'brutal'})}</div></div></section>
+<section class="sec" id="tim"><h2>Tìm bio của người khác</h2><input class="srch" id="q" placeholder="Tìm theo tên, vai trò, đường dẫn hoặc nội dung giới thiệu..."><div class="resgrid" id="res"></div></section>
 <section class="sec" id="demo"><h2>Bảy giao diện, mỗi cái một nhịp.</h2><div class="demo">${TH.map(([v,n,d])=>`<figure><div class="mini"><div class="tb" data-theme="${v}">${profileHTML({...DEMO,themeId:v})}</div></div><figcaption><b>${n}</b>${d}</figcaption></figure>`).join('')}</div></section>
 <section class="sec"><h2>Mọi thứ cần có, không thừa.</h2><div class="g3">${FEAT.map(([t,d])=>`<div class="c"><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></section>
 <section class="sec"><h2>Ba bước để có hồ sơ.</h2><div class="steps">${STEPS.map(([t,d])=>`<div><b>${t}</b><p>${d}</p></div>`).join('')}</div></section>
@@ -302,11 +349,12 @@ function showHome(){
 <footer><span>ShareBio · Một đường link cho hồ sơ của bạn</span><a href="#/studio">Mở trình tạo</a></footer>
 </div>`;
  fixImgs($('#app'));
+ wireSearch();
 }
 
 /* ---------- public profile ---------- */
 const ytId=u=>{const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);return m?m[1]:''};
-let MUS={url:'',id:'',playing:false,want:false};
+let MUS={url:'',id:'',playing:false,want:false,muted:true,unlocked:false};
 let ARMED=false;
 const DEFAV=document.getElementById('fav').getAttribute('href');
 const setFav=s=>{
@@ -315,8 +363,8 @@ const setFav=s=>{
  const l=document.createElement('link'); l.rel='icon'; l.href=s; document.head.appendChild(l);
 };
 function musicBtns(){document.querySelectorAll('.mplay').forEach(b=>{
- b.textContent=MUS.playing?'❚❚ Tạm dừng':(MUS.url?'♪ Chạm để nghe nhạc':'♪ Bật nhạc');
- b.classList.toggle('nudge',!!MUS.url&&!MUS.playing);
+ b.textContent=!MUS.url?'♪ Bật nhạc':(!MUS.playing?'♪ Chạm để nghe nhạc':(MUS.muted?'♪ Chạm để bật tiếng':'❚❚ Tạm dừng'));
+ b.classList.toggle('nudge',!!MUS.url&&(!MUS.playing||MUS.muted));
 });}
 function ytCmd(f){if(YT&&YT.contentWindow)YT.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:[]}),'*');}
 addEventListener('message',e=>{
@@ -332,20 +380,32 @@ function musicStart(url){
   if(YT){ytCmd('playVideo');return;}
   YT=document.createElement('iframe');
   YT.allow='autoplay; encrypted-media'; YT.title='Nhạc nền';
-  YT.src=`https://www.youtube.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&enablejsapi=1`;
+  MUS.muted=!MUS.unlocked;
+  YT.src=`https://www.youtube.com/embed/${id}?autoplay=1&loop=1&playlist=${id}&enablejsapi=1&mute=${MUS.muted?1:0}`;
   YT.style.cssText='position:fixed;left:-10px;bottom:0;width:1px;height:1px;opacity:0;border:0';
   YT.onload=()=>YT.contentWindow.postMessage(JSON.stringify({event:'listening'}),'*');
   document.body.appendChild(YT);
   return;
  }
- if(!AU){AU=new Audio(url);AU.loop=true;AU.onplaying=()=>{MUS.playing=true;musicBtns();};AU.onpause=()=>{MUS.playing=false;musicBtns();};}
+ if(!AU){AU=new Audio(url);AU.loop=true;AU.muted=!MUS.unlocked;MUS.muted=AU.muted;AU.onplaying=()=>{MUS.playing=true;musicBtns();};AU.onpause=()=>{MUS.playing=false;musicBtns();};}
  AU.play().catch(()=>{});
 }
+function unmuteNow(){
+ if(!MUS.muted) return;
+ if(YT) ytCmd('unMute');
+ if(AU) AU.muted=false;
+ MUS.muted=false; musicBtns();
+}
 function musicPause(){if(YT)ytCmd('pauseVideo');if(AU)AU.pause();MUS.playing=false;MUS.want=false;musicBtns();}
-function musicStop(){if(YT){YT.remove();YT=null;}if(AU){AU.pause();AU=null;}MUS={url:'',id:'',playing:false,want:false};}
+function musicStop(){if(YT){YT.remove();YT=null;}if(AU){AU.pause();AU=null;}MUS={url:'',id:'',playing:false,want:false,muted:true,unlocked:MUS.unlocked};}
 function armGesture(){
  if(ARMED) return; ARMED=true;
- const go=()=>{if(MUS.url&&!MUS.playing)musicStart(MUS.url);};
+ const go=()=>{
+  MUS.unlocked=true;
+  if(!MUS.url) return;
+  if(!MUS.playing) musicStart(MUS.url);
+  unmuteNow();
+ };
  ['pointerdown','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,go,{passive:true}));
 }
 function pickFavicon(cb){
@@ -370,7 +430,7 @@ document.addEventListener('visibilitychange',()=>{
 let HIST=[];
 function redraw(){
  $('#form').innerHTML=formHTML();
- document.querySelectorAll('#form [data-k]').forEach(el=>el.value=(el.dataset.k==='favicon'&&String(D.favicon||'').startsWith('data:'))?'':(D[el.dataset.k]??''));
+ document.querySelectorAll('#form [data-k]').forEach(el=>{ if(el.type==='checkbox') el.checked=D[el.dataset.k]!==false; else el.value=(el.dataset.k==='favicon'&&String(D.favicon||'').startsWith('data:'))?'':(D[el.dataset.k]??''); });
  themes(); lists(); preview(); loadHist();
 }
 function histPush(c){
@@ -406,7 +466,14 @@ async function showPublic(slug){
   await navigator.clipboard.writeText(base()+'#/u/'+p.slug); toast('Đã sao chép link hồ sơ');
  }catch(e){}};
  app.onclick=e=>{
-  const m=e.target.closest('.mplay'); if(m) return MUS.playing?musicPause():musicStart(m.dataset.music);
+  const m=e.target.closest('.mplay');
+  if(m){
+   MUS.unlocked=true;
+   if(!MUS.playing){ musicStart(m.dataset.music); unmuteNow(); }
+   else if(MUS.muted){ unmuteNow(); }
+   else{ musicPause(); }
+   return;
+  }
   const a=e.target.closest('a.lk'); if(!a) return;
   e.preventDefault();
   const u=a.getAttribute('href');
@@ -446,6 +513,7 @@ function formHTML(){return `
 <div class="pn"><h3>Lịch sử chỉnh sửa</h3><p class="hint">Mỗi lần lưu tạo một bản ghi. Khôi phục sẽ đưa bản đó vào trình chỉnh sửa, bấm Lưu để áp dụng.</p><div id="hist"></div></div>
 <div class="pn"><h3>Thông tin cá nhân</h3>
 <div class="fld"><label>Đường dẫn hồ sơ (slug)</label><input data-k="slug" placeholder="ten-cua-ban"></div>
+<div class="fld"><label class="ck"><input type="checkbox" data-k="public"> Cho người khác tìm thấy hồ sơ này</label></div>
 <div class="fld"><label>Tên hiển thị</label><input data-k="displayName" placeholder="Nguyễn Minh Anh"></div>
 <div class="fld"><label>Vai trò hoặc khẩu hiệu</label><input data-k="roleOrTagline" placeholder="Thiết kế sản phẩm · Hà Nội"></div>
 <div class="fld"><label>Giới thiệu</label><textarea data-k="bio" rows="3" placeholder="Vài dòng ngắn về bạn"></textarea></div>
@@ -472,7 +540,7 @@ function preview(){
 }
 function onInput(e){
  const t=e.target;
- if(t.dataset.k) D[t.dataset.k]=t.value;
+ if(t.dataset.k) D[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;
  else if(t.dataset.l){ const it=D[t.dataset.l][+t.dataset.i]; it[t.dataset.f]=t.type==='checkbox'?t.checked:t.type==='number'?(+t.value||5):t.value; }
  else return;
  preview();
@@ -530,11 +598,16 @@ async function saveDraft(){
  D.redirectRules.forEach((r,i)=>{ r.code=codes[i]; });
  if(JSON.stringify(D).length>900000) return toast('Ảnh đang quá nặng. Hãy giảm số ảnh hoặc dùng link ảnh');
  const f=document.querySelector('[data-k=slug]'); if(f) f.value=slug;
+ D.ownerKey=getOwnerKey();
+ if(DB){
+  const r=await withTimeout(DB.collection('profiles').doc(slug).get().then(s=>s.exists?s.data():null).catch(()=>null),4000);
+  if(r&&r.ownerKey&&r.ownerKey!==D.ownerKey) return toast('Đường dẫn này đã có người khác dùng. Hãy chọn đường dẫn khác');
+ }
  const ok=await saveProfile(D);
  ls('sharebio_last',slug);
  preview();
  loadHist();
- toast(ok?'Đã lưu lên đám mây và trên trình duyệt':'Đã lưu trên trình duyệt này');
+ toast(ok?'Đã lưu. Mọi người đã có thể xem hồ sơ này':'Chưa lên được đám mây, người khác chưa xem được. Kiểm tra quy tắc Firestore');
 }
 
 /* ---------- router ---------- */
