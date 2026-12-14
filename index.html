@@ -43,6 +43,16 @@
 @keyframes ent-glitch{0%{opacity:0;transform:translateX(-14px)}30%{opacity:1;transform:translateX(6px)}60%{transform:translateX(-3px)}100%{transform:none}}
 @keyframes ent-pop{0%{opacity:0;transform:scale(.8)}60%{transform:scale(1.05)}100%{opacity:1;transform:none}}
 @keyframes ent-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.sndbtn{position:fixed;left:14px;bottom:14px;z-index:60;padding:8px 14px;border-radius:999px;border:2px solid #1B1333;background:#fff;color:#1B1333;font:800 12px/1 "Be Vietnam Pro",sans-serif;box-shadow:3px 3px 0 #1B1333;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.sndbtn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #1B1333}
+.sndbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1B1333}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.btn,.chip,.ib,.lk,.mplay{position:relative;overflow:hidden}
+body[data-page=home]::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+body[data-page=home] .g3{counter-reset:feat}
+body[data-page=home] .g3 .c{counter-increment:feat;position:relative;padding-top:58px}
+body[data-page=home] .g3 .c::before{content:"0" counter(feat);position:absolute;top:16px;left:20px;font-family:"Playfair Display",serif;font-size:30px;font-weight:900;color:#1B1333}
 @keyframes glitch{0%{transform:translate(2px,0) skew(.5deg)}50%{transform:translate(-2px,0)}100%{transform:none}}
 @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
 @keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
@@ -367,6 +377,17 @@ body[data-page=home] .ch{}
 .thumb{border:2px solid #1B1333;border-radius:10px}
 .pv{border:6px solid #1B1333;border-radius:34px;box-shadow:8px 8px 0 #1B1333}
 .pv.desk{border-radius:14px;box-shadow:6px 6px 0 #1B1333}
+@keyframes vring{to{transform:rotate(360deg)}}
+@keyframes vspin{to{transform:rotate(360deg)}}
+.avwrap{position:relative;width:104px;height:104px;margin:8px auto 14px}
+.avwrap .av{position:relative;z-index:2;margin:0;width:100%;height:100%}
+.avwrap::before{content:"";position:absolute;inset:-6px;border-radius:calc(var(--r) + 6px);background:conic-gradient(from 0deg,var(--acc),#FFDE59,#5CE1E6,#FF7AA2,var(--acc));z-index:0;animation:vring 7s linear infinite;opacity:.95}
+.has-cover .avwrap{margin:-58px auto 12px}
+.has-cover .avwrap .av{box-shadow:0 0 0 5px var(--bg),var(--sh)}
+.vinyl{position:absolute;top:50%;left:50%;width:132px;height:132px;margin:-66px 0 0 -66px;z-index:1;transform:translateX(-30%) scale(.7);opacity:0;transition:transform .9s cubic-bezier(.3,1.4,.5,1),opacity .6s ease;pointer-events:none}
+.vinyl svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 16px rgba(0,0,0,.35))}
+.vinyl.playing{transform:translateX(62%) scale(1);opacity:1}
+.vinyl.playing svg{animation:vspin 3.2s linear infinite}
 @media(max-width:900px){
  .sg{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}
  .phone{position:static;width:100%}
@@ -412,6 +433,7 @@ body[data-page=home] .ch{}
 <div id="app"></div>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTSLoad&render=explicit" async defer></script>
 <div class="toast" id="toast"></div>
+<button class="sndbtn" id="sndbtn" type="button" aria-label="Bật tắt âm thanh">Âm thanh: bật</button>
 <script>
 const FB={apiKey:"AIzaSyAwVYxzWjV8-Tbb37Ef-kRM1IQOuDvMolA",authDomain:"sharebio-f5702.firebaseapp.com",projectId:"sharebio-f5702",storageBucket:"sharebio-f5702.firebasestorage.app",messagingSenderId:"785649916853",appId:"1:785649916853:web:000bfc35a334ee40e217fc",measurementId:"G-5M6MS8WZSR"};
 const SITE=(location.origin&&location.origin!=='null')?location.origin:'https://sharebiotdm.vercel.app';
@@ -624,6 +646,7 @@ function musicBtns(){document.querySelectorAll('.mplay').forEach(b=>{
  const l=b.querySelector('.mlabel');
  if(l) l.textContent=!MUS.url?'Bật nhạc':(!MUS.playing?'Chạm để nghe nhạc':(MUS.muted?'Chạm để bật tiếng':'Đang phát'));
  b.classList.toggle('playing',MUS.playing&&!MUS.muted);
+ document.querySelectorAll('.vinyl').forEach(v=>v.classList.toggle('playing',MUS.playing));
  b.classList.toggle('nudge',!!MUS.url&&(!MUS.playing||MUS.muted));
 });}
 function ytCmd(f){if(YT&&YT.contentWindow)YT.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:[]}),'*');}
@@ -799,6 +822,10 @@ function pickJson(cb){
  };
  i.click();
 }
+function vinylHTML(){
+ const id='vg'+Math.random().toString(36).slice(2,7);
+ return `<div class="vinyl" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><radialGradient id="${id}" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#2b2b2b"/><stop offset=".6" stop-color="#0c0c0c"/><stop offset="1" stop-color="#1c1c1c"/></radialGradient></defs><circle cx="100" cy="100" r="98" fill="url(#${id})"/><g fill="none" stroke="rgba(255,255,255,.08)" stroke-width="1.2"><circle cx="100" cy="100" r="86"/><circle cx="100" cy="100" r="74"/><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="50"/></g><path d="M22 60 A88 88 0 0 1 150 22" fill="none" stroke="rgba(255,255,255,.24)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="36" style="fill:var(--acc)"/><circle cx="100" cy="100" r="4.5" fill="#0c0c0c"/></svg></div>`;
+}
 function profileHTML(p){
  const links=(p.links||[]).filter(l=>l.active!==false&&safeUrl(l.url)&&inWindow(l));
  const socials=(p.socials||[]).filter(s=>safeUrl(s.url));
@@ -809,7 +836,7 @@ function profileHTML(p){
  const mu=safeUrl(p.music);
  return `${fxHTML()}<div class="wrap${p.cover?' has-cover':''}"${ac?` style="--acc:${ac}"`:''}>
 ${p.cover?`<div class="cover"><img alt="" src="${esc(p.cover)}"></div>`:'<div class="cover"></div>'}
-<div class="av">${av}</div>
+<div class="avwrap"><div class="av">${av}</div>${mu?vinylHTML():''}</div>
 <h1 class="hn">${esc(p.displayName||'Tên của bạn')}</h1>
 ${p.roleOrTagline?`<p class="hr">${esc(p.roleOrTagline)}</p>`:''}
 ${p.location?`<p class="loc">${esc(p.location)}</p>`:''}
@@ -825,6 +852,38 @@ ${p.contactOn?contactHTML():''}
 }
 
 /* ---------- pages ---------- */
+/* ---------- sound and touch feedback ---------- */
+let ACTX=null, SOUND_ON=ls('sharebio_sound')!=='off';
+function clickSound(){
+ if(!SOUND_ON) return;
+ try{
+  ACTX=ACTX||new (window.AudioContext||window.webkitAudioContext)();
+  if(ACTX.state==='suspended') ACTX.resume();
+  const t=ACTX.currentTime;
+  const o=ACTX.createOscillator(), o2=ACTX.createOscillator(), g=ACTX.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(920,t); o.frequency.exponentialRampToValueAtTime(420,t+0.08);
+  o2.type='triangle'; o2.frequency.setValueAtTime(1840,t); o2.frequency.exponentialRampToValueAtTime(840,t+0.05);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.16,t+0.008); g.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+  o.connect(g); o2.connect(g); g.connect(ACTX.destination);
+  o.start(t); o2.start(t); o.stop(t+0.13); o2.stop(t+0.07);
+ }catch(e){}
+}
+function ripple(e,el){
+ const r=el.getBoundingClientRect(), s=Math.max(r.width,r.height);
+ const d=document.createElement('span'); d.className='ripple';
+ d.style.width=d.style.height=s+'px';
+ d.style.left=(e.clientX-r.left-s/2)+'px'; d.style.top=(e.clientY-r.top-s/2)+'px';
+ el.appendChild(d); setTimeout(()=>d.remove(),650);
+}
+addEventListener('pointerdown',e=>{
+ const el=e.target.closest&&e.target.closest('button,.btn,.chip,.lk,.ib,.mplay');
+ if(!el||el.disabled||el.id==='sndbtn') return;
+ clickSound(); ripple(e,el);
+},{capture:true,passive:true});
+function paintSound(){ const b=$('#sndbtn'); if(b) b.textContent=SOUND_ON?'Âm thanh: bật':'Âm thanh: tắt'; }
+function toggleSound(){ SOUND_ON=!SOUND_ON; ls('sharebio_sound',SOUND_ON?'on':'off'); paintSound(); if(SOUND_ON) clickSound(); }
+document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#sndbtn')) toggleSound(); });
+
 let TWT=null;
 function lettersHTML(t){
  let i=0;
@@ -1132,6 +1191,7 @@ function route(){
  clearInterval(TM);
  clearInterval(TWT);
  clearInterval(HEROCYC);
+ paintSound();
  document.body.dataset.page=(location.pathname.replace(/\/+$/,'')||'/')==='/'?'home':'app';
  musicStop();
  setFav(DEFAV);
