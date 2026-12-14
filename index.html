@@ -377,6 +377,11 @@ body[data-page=home] .ch{}
 .thumb{border:2px solid #1B1333;border-radius:10px}
 .pv{border:6px solid #1B1333;border-radius:34px;box-shadow:8px 8px 0 #1B1333}
 .pv.desk{border-radius:14px;box-shadow:6px 6px 0 #1B1333}
+.grip{cursor:grab;touch-action:none;user-select:none;padding:4px 6px;font-size:16px;line-height:1;letter-spacing:-3px;color:#5B5375;font-weight:900}
+.grip:active{cursor:grabbing}
+.it{transition:transform .2s ease,box-shadow .2s ease,opacity .2s ease}
+.it.dragging{opacity:.55;transform:scale(.98)}
+.it.drop{box-shadow:0 -5px 0 #FF5A36}
 @keyframes vring{to{transform:rotate(360deg)}}
 @keyframes vspin{to{transform:rotate(360deg)}}
 .avwrap{position:relative;width:104px;height:104px;margin:8px auto 14px}
@@ -496,6 +501,59 @@ function seo({title,desc,path,index=true,img=''}){
 }
 
 /* ---------- image upload ---------- */
+function encodeImg(c){
+ let u=c.toDataURL('image/webp',.8);
+ if(!u.startsWith('data:image/webp')) u=c.toDataURL('image/jpeg',.82);
+ return u;
+}
+function dominantColor(src){
+ return new Promise(res=>{
+  const im=new Image();
+  im.onload=()=>{
+   const n=32,c=document.createElement('canvas'); c.width=c.height=n;
+   const g=c.getContext('2d'); g.drawImage(im,0,0,n,n);
+   const d=g.getImageData(0,0,n,n).data;
+   let R=0,G=0,B=0,W=0;
+   for(let i=0;i<d.length;i+=4){
+    const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255;
+    const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),l=(mx+mn)/2;
+    const s=mx===mn?0:(l>.5?(mx-mn)/(2-mx-mn):(mx-mn)/(mx+mn));
+    const w=s*s*(1-Math.abs(2*l-1));
+    R+=r*w; G+=gg*w; B+=b*w; W+=w;
+   }
+   if(W<=0){ res(''); return; }
+   const hex='#'+[R/W,G/W,B/W].map(v=>Math.round(Math.min(1,v)*255).toString(16).padStart(2,'0')).join('');
+   res(hex);
+  };
+  im.onerror=()=>res('');
+  im.src=src;
+ });
+}
+let DRAG=null;
+const LIST_BOX={links:'#lLinks',socials:'#lSoc',redirectRules:'#lRules'};
+function onGrip(e){
+ const g=e.target.closest&&e.target.closest('.grip'); if(!g) return;
+ const L=g.dataset.grip, from=+g.dataset.i, box=LIST_BOX[L];
+ const items=()=>[...document.querySelectorAll(box+' .it')];
+ g.closest('.it').classList.add('dragging');
+ DRAG={L,from,k:from};
+ const move=ev=>{
+  const its=items(); let k=its.length;
+  for(let j=0;j<its.length;j++){ const r=its[j].getBoundingClientRect(); if(ev.clientY<r.top+r.height/2){ k=j; break; } }
+  DRAG.k=k;
+  its.forEach((el,j)=>el.classList.toggle('drop',j===k&&k!==from&&k!==from+1));
+ };
+ const up=()=>{
+  removeEventListener('pointermove',move); removeEventListener('pointerup',up); removeEventListener('pointercancel',up);
+  const k=DRAG?DRAG.k:from; DRAG=null;
+  document.querySelectorAll('.it.dragging,.it.drop').forEach(x=>x.classList.remove('dragging','drop'));
+  const to=k>from?k-1:k;
+  if(to!==from&&D[L]){ const arr=D[L]; const [m]=arr.splice(from,1); arr.splice(to,0,m); lists(); preview(); toast('Đã đổi thứ tự'); }
+ };
+ addEventListener('pointermove',move,{passive:true});
+ addEventListener('pointerup',up);
+ addEventListener('pointercancel',up);
+}
 function pickImage(cb,max=320){
  const i=document.createElement('input'); i.type='file'; i.accept='image/*';
  i.onchange=()=>{
@@ -506,7 +564,7 @@ function pickImage(cb,max=320){
    const s=Math.min(1,max/Math.max(im.width,im.height));
    const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-   cb(c.toDataURL('image/jpeg',.82));
+   cb(encodeImg(c));
   };im.src=r.result;};
   r.readAsDataURL(f);
  };
@@ -717,7 +775,7 @@ function renderMyProfiles(list){
  panel.style.display=USER?'block':'none';
  if(!USER) return;
  if(MYERR){ box.innerHTML=`<p class="hint" style="width:100%">Không tải được danh sách: ${esc(MYERR)}</p><button class="chip" data-act="refreshmine">Thử lại</button>`; return; }
- box.innerHTML=MYLIST.map((p,i)=>`<button class="chip" data-act="openmine" data-i="${i}" aria-pressed="${!!(D&&D.slug===p.slug)}">${esc(p.displayName||p.slug)}</button>`).join('')+'<button class="chip" data-act="newprof">+ Hồ sơ mới</button><button class="chip" data-act="refreshmine">Tải lại</button>';
+ box.innerHTML=MYLIST.map((p,i)=>`<button class="chip" data-act="openmine" data-i="${i}" aria-pressed="${!!(D&&D.slug===p.slug)}">${esc(p.displayName||p.slug)}</button>`).join('')+'<button class="chip" data-act="newprof">+ Hồ sơ mới</button><button class="chip" data-act="dup">Nhân bản hồ sơ này</button><button class="chip" data-act="refreshmine">Tải lại</button>';
 }
 function applyProfile(p,quiet){
  D={...blank(),...JSON.parse(JSON.stringify(p))};
@@ -1054,6 +1112,7 @@ async function showStudio(q){
  const root=$('#stu');
  root.addEventListener('input',onInput);
  root.addEventListener('click',onClick);
+ root.addEventListener('pointerdown',onGrip,{passive:true});
  if(USER) onAccountReady();
 }
 function formHTML(){return `
@@ -1084,7 +1143,7 @@ function themes(){$('#themes').innerHTML=TH.map(([v,n])=>`<button class="chip" d
 function lists(){
  const mv=(L,i)=>`<button class="ib" data-act="up" data-list="${L}" data-i="${i}" aria-label="Lên">↑</button><button class="ib" data-act="down" data-list="${L}" data-i="${i}" aria-label="Xuống">↓</button><button class="ib" data-act="del" data-list="${L}" data-i="${i}">Xoá</button>`;
  $('#lSoc').innerHTML=D.socials.map((s,i)=>`<div class="it"><select data-l="socials" data-i="${i}" data-f="platform">${SOCIALS.map(x=>`<option${x===s.platform?' selected':''}>${x}</option>`).join('')}</select><input data-l="socials" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(s.url)}">${mv('socials',i)}</div>`).join('');
- $('#lLinks').innerHTML=D.links.map((l,i)=>`<div class="it">${l.img?`<img class="thumb" src="${esc(l.img)}" alt="">`:'<span class="need">Thiếu ảnh</span>'}<button class="ib" data-act="img" data-list="links" data-i="${i}">${l.img?'Đổi ảnh':'Tải ảnh'}</button><input data-l="links" data-i="${i}" data-f="title" placeholder="Tiêu đề" value="${esc(l.title)}"><input data-l="links" data-i="${i}" data-f="subtitle" placeholder="Mô tả ngắn" value="${esc(l.subtitle)}"><input data-l="links" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(l.url)}"><label class="ck">Từ<input type="date" data-l="links" data-i="${i}" data-f="from" value="${esc(l.from||'')}"></label><label class="ck">Đến<input type="date" data-l="links" data-i="${i}" data-f="until" value="${esc(l.until||'')}"></label><label class="ck"><input type="checkbox" data-l="links" data-i="${i}" data-f="highlight" ${l.highlight?'checked':''}> Nổi bật</label>${mv('links',i)}</div>`).join('');
+ $('#lLinks').innerHTML=D.links.map((l,i)=>`<div class="it"><span class="grip" data-grip="links" data-i="${i}" title="Kéo để đổi thứ tự">⋮⋮</span>${l.img?`<img class="thumb" src="${esc(l.img)}" alt="">`:'<span class="need">Thiếu ảnh</span>'}<button class="ib" data-act="img" data-list="links" data-i="${i}">${l.img?'Đổi ảnh':'Tải ảnh'}</button><input data-l="links" data-i="${i}" data-f="title" placeholder="Tiêu đề" value="${esc(l.title)}"><input data-l="links" data-i="${i}" data-f="subtitle" placeholder="Mô tả ngắn" value="${esc(l.subtitle)}"><input data-l="links" data-i="${i}" data-f="url" placeholder="https://..." value="${esc(l.url)}"><label class="ck">Từ<input type="date" data-l="links" data-i="${i}" data-f="from" value="${esc(l.from||'')}"></label><label class="ck">Đến<input type="date" data-l="links" data-i="${i}" data-f="until" value="${esc(l.until||'')}"></label><label class="ck"><input type="checkbox" data-l="links" data-i="${i}" data-f="highlight" ${l.highlight?'checked':''}> Nổi bật</label>${mv('links',i)}</div>`).join('');
  $('#lRules').innerHTML=D.redirectRules.map((r,i)=>`<div class="it"><input data-l="redirectRules" data-i="${i}" data-f="code" placeholder="ma-code" value="${esc(r.code)}"><input data-l="redirectRules" data-i="${i}" data-f="targetUrl" placeholder="https://..." value="${esc(r.targetUrl)}"><select data-l="redirectRules" data-i="${i}" data-f="mode"><option value="instant"${r.mode!=='countdown'?' selected':''}>Tức thì</option><option value="countdown"${r.mode==='countdown'?' selected':''}>Đếm ngược</option></select><input class="sm" type="number" min="1" max="60" data-l="redirectRules" data-i="${i}" data-f="delaySeconds" value="${r.delaySeconds||5}"><label class="ck"><input type="checkbox" data-l="redirectRules" data-i="${i}" data-f="active" ${r.active!==false?'checked':''}> Bật</label>${mv('redirectRules',i)}<span class="hint" style="flex-basis:100%">${esc(SITE+'/r/'+(r.code||'...'))}</span></div>`).join('');
 }
 function preview(){
@@ -1113,7 +1172,11 @@ function onClick(e){
  else if(act==='up'&&i>0) [D[L][i-1],D[L][i]]=[D[L][i],D[L][i-1]];
  else if(act==='down'&&i<D[L].length-1) [D[L][i],D[L][i+1]]=[D[L][i+1],D[L][i]];
  else if(act==='img') pickImage(d=>{ D.links[i].img=d; lists(); preview(); });
- else if(act==='cover') return pickImage(d=>{ D.cover=d; redraw(); },900);
+ else if(act==='cover') return pickImage(d=>{
+   D.cover=d;
+   if(D.accentColor){ redraw(); toast('Đã cập nhật ảnh bìa'); return; }
+   dominantColor(d).then(c=>{ if(c) D.accentColor=c; redraw(); toast(c?'Đã lấy màu nhấn từ ảnh bìa':'Đã cập nhật ảnh bìa'); });
+  },900);
  else if(act==='avatar') return pickImage(d=>{ D.avatarImg=d; redraw(); });
  else if(act==='favicon') return pickFavicon(d=>{ D.favicon=d; redraw(); });
  else if(act==='restore'){
@@ -1124,6 +1187,12 @@ function onClick(e){
   return;
  }
  else if(act==='refreshmine'){ onAccountReady(); return; }
+ else if(act==='dup'){
+  D={...D,slug:'hoso-'+uid().slice(0,5),displayName:(D.displayName||'Hồ sơ')+' (bản sao)',public:false,ownerUid:''};
+  redraw();
+  toast('Đã nhân bản. Đổi đường dẫn rồi bấm Lưu');
+  return;
+ }
  else if(act==='openmine'){ const p=MYLIST[i]; if(p) applyProfile(p); return; }
  else if(act==='newprof'){ D=blank(); redraw(); toast('Hồ sơ mới. Điền thông tin rồi bấm Lưu'); return; }
  else if(act==='import'){
