@@ -339,6 +339,34 @@ body[data-page=home] .av2{background:#FFC93C;color:#1B1333;border:2px solid #1B1
 body[data-page=home] footer{border-top:3px solid #1B1333;color:#1B1333}
 body[data-page=home] .ch{}
 .ch{display:inline-block;animation:chIn .7s cubic-bezier(.3,1.7,.5,1) backwards;animation-delay:calc(var(--d)*45ms + 120ms)}
+.stu{--bg:#FFF3DC;--card:#fff;--fg:#1B1333;--acc:#FF5A36;--on:#1B1333;--bd:#1B1333;--bw:2.5px;--sh:5px 5px 0 #1B1333;--r:16px;background:#FFF3DC;color:#1B1333}
+.stb{background:#fff;border-bottom:3px solid #1B1333;box-shadow:0 4px 0 rgba(27,19,51,.12)}
+.stb .logo{font-weight:900;animation:fadeUp .6s ease backwards}
+.pn{background:#fff;border:2.5px solid #1B1333;border-radius:18px;box-shadow:5px 5px 0 #1B1333;animation:popIn .55s cubic-bezier(.3,1.5,.5,1) backwards}
+#form .pn:nth-child(2){animation-delay:.06s}
+#form .pn:nth-child(3){animation-delay:.12s}
+#form .pn:nth-child(4){animation-delay:.18s}
+#form .pn:nth-child(5){animation-delay:.24s}
+#form .pn:nth-child(6){animation-delay:.3s}
+#form .pn:nth-child(7){animation-delay:.36s}
+#form .pn:nth-child(8){animation-delay:.42s}
+#form .pn:nth-child(9){animation-delay:.48s}
+.pn h3{font-weight:900;font-size:16px;letter-spacing:-.01em}
+.hint{color:#5B5375}
+.stu input,.stu select,.stu textarea{border:2px solid #1B1333;border-radius:12px;background:#fff;color:#1B1333}
+.stu input:focus,.stu select:focus,.stu textarea:focus{outline:none;box-shadow:4px 4px 0 #FF5A36}
+.stu .btn{border:2.5px solid #1B1333;box-shadow:4px 4px 0 #1B1333;color:#1B1333;font-weight:900;transition:transform .15s,box-shadow .15s}
+.stu .btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #1B1333}
+.stu .btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #1B1333}
+.stu .btn.ghost{background:#fff}
+.stu .btn:not(.ghost){background:#FF5A36}
+.chip{border:2px solid #1B1333;border-radius:999px;box-shadow:3px 3px 0 #1B1333;background:#fff;color:#1B1333;font-weight:800}
+.chip[aria-pressed=true]{background:#FFC93C;border-color:#1B1333;box-shadow:3px 3px 0 #1B1333}
+.it{border:2px solid #1B1333;border-radius:14px;background:#FFFDF7}
+.ib{border:2px solid #1B1333;border-radius:10px;color:#1B1333;background:#fff;box-shadow:2px 2px 0 #1B1333}
+.thumb{border:2px solid #1B1333;border-radius:10px}
+.pv{border:6px solid #1B1333;border-radius:34px;box-shadow:8px 8px 0 #1B1333}
+.pv.desk{border-radius:14px;box-shadow:6px 6px 0 #1B1333}
 @media(max-width:900px){
  .sg{grid-template-columns:minmax(0,1fr);padding:12px;gap:14px}
  .phone{position:static;width:100%}
@@ -424,7 +452,7 @@ const FX_POS=[[8,12,70,14],[72,6,110,18],[20,58,56,12],[78,52,90,16],[40,84,64,2
 let DB=null,D=null,TM=null,YT=null,AU=null,DIR=null,HIST=[],ARMED=false,AUTH=null,USER=null;
 let MUS={url:'',id:'',playing:false,want:false,muted:true,unlocked:false};
 try{ if(window.firebase){ if(!firebase.apps.length) firebase.initializeApp(FB); DB=firebase.firestore(); } }catch(e){ DB=null; }
-try{ if(window.firebase&&firebase.auth){ AUTH=firebase.auth(); AUTH.onAuthStateChanged(u=>{USER=u;refreshAuthUI();}); } }catch(e){ AUTH=null; }
+try{ if(window.firebase&&firebase.auth){ AUTH=firebase.auth(); AUTH.onAuthStateChanged(u=>{USER=u;refreshAuthUI();onAccountReady();}); } }catch(e){ AUTH=null; }
 const DEFAV=document.getElementById('fav').getAttribute('href');
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2400);}
@@ -522,7 +550,7 @@ async function saveProfile(p,rec=true){
   const others=[];
   c.redirectRules.forEach(r=>{ if(r.code) others.push(DB.collection('redirects').doc(r.code).set({...r,slug:c.slug,ownerUid:c.ownerUid||''}).catch(()=>{})); });
   oldCodes.filter(x=>!newCodes.includes(x)).forEach(x=>others.push(DB.collection('redirects').doc(x).delete().catch(()=>{})));
-  if(rec) others.push(DB.collection('profiles').doc(c.slug).collection('history').add({at:new Date().toISOString(),data:c}).catch(()=>{}));
+  if(rec&&c.ownerUid) others.push(DB.collection('users').doc(c.ownerUid).collection('history').add({at:new Date().toISOString(),slug:c.slug,data:c}).catch(()=>{}));
   Promise.allSettled(others);
   return true;
  }catch(e){ return false; }
@@ -541,7 +569,7 @@ async function loadHist(){
  const slug=D.slug;
  if(!slugOk(slug)){box.innerHTML='<p class="hint">Lưu hồ sơ lần đầu để bắt đầu có lịch sử.</p>';HIST=[];return;}
  let items=[];
- if(DB){const s=await withTimeout(DB.collection('profiles').doc(slug).collection('history').orderBy('at','desc').limit(20).get().catch(()=>null));if(s&&s.docs) items=s.docs.map(x=>({at:x.data().at,data:x.data().data}));}
+ if(DB&&USER){const s=await withTimeout(DB.collection('users').doc(USER.uid).collection('history').where('slug','==',slug).limit(30).get().catch(()=>null));if(s&&s.docs) items=s.docs.map(x=>({at:x.data().at,data:x.data().data})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));}
  if(!items.length){try{items=JSON.parse(ls('sharebio_hist'))?.[slug]||[];}catch(e){items=[];}}
  HIST=items;
  box.innerHTML=items.length?items.map((h,i)=>`<div class="it"><span class="hint" style="flex:1 1 180px">${esc(new Date(h.at).toLocaleString('vi-VN'))} · ${(h.data.links||[]).length} link · ${esc(h.data.themeId||'')}</span><button class="ib" data-act="restore" data-i="${i}">Khôi phục</button></div>`).join(''):'<p class="hint">Chưa có lịch sử.</p>';
@@ -649,6 +677,33 @@ async function login(){
  }
 }
 function logout(){ if(AUTH) AUTH.signOut(); toast('Đã đăng xuất'); }
+let MYLIST=[];
+async function listOwned(){
+ if(!USER||!DB) return [];
+ const s=await withTimeout(DB.collection('profiles').where('ownerUid','==',USER.uid).get().catch(()=>null),4000);
+ if(!s||!s.docs) return [];
+ return s.docs.map(d=>d.data()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+}
+function renderMyProfiles(list){
+ const panel=$('#myprofPanel'), box=$('#myprof'); if(!panel||!box) return;
+ panel.style.display=USER?'block':'none';
+ if(!USER) return;
+ MYLIST=list||[];
+ box.innerHTML=MYLIST.map((p,i)=>`<button class="chip" data-act="openmine" data-i="${i}" aria-pressed="${!!(D&&D.slug===p.slug)}">${esc(p.displayName||p.slug)}</button>`).join('')+'<button class="chip" data-act="newprof">+ Hồ sơ mới</button>';
+}
+function applyProfile(p,quiet){
+ D={...blank(),...JSON.parse(JSON.stringify(p))};
+ redraw();
+ if(!quiet) toast('Đã mở hồ sơ '+(p.displayName||p.slug));
+}
+async function onAccountReady(){
+ if(!USER){ MYLIST=[]; renderMyProfiles([]); return; }
+ const list=await listOwned();
+ renderMyProfiles(list);
+ if(!$('#stu')) return;
+ const isEmpty=!D||(!D.displayName&&!D.links.length&&!D.avatarImg);
+ if(isEmpty&&list.length) applyProfile(list[0],true);
+}
 function refreshAuthUI(){
  const box=$('#authbox'); if(!box) return;
  box.innerHTML=USER
@@ -938,6 +993,7 @@ async function showStudio(q){
 }
 function formHTML(){return `
 <div class="pn acts" id="authbox" style="justify-content:space-between;align-items:center"></div>
+<div class="pn" id="myprofPanel" style="display:none"><h3>Hồ sơ của bạn</h3><p class="hint">Các hồ sơ gắn với tài khoản này. Mở trên thiết bị nào cũng thấy.</p><div class="chips" id="myprof"></div></div>
 <div class="pn"><h3>Bắt đầu nhanh bằng mẫu</h3><p class="hint">Chọn một mẫu để điền sẵn giao diện, vai trò và giới thiệu. Sau đó thêm ảnh và link rồi lưu.</p><div class="chips">${Object.keys(TEMPLATES).map(k=>`<button class="chip" data-act="tpl" data-v="${k}">${TEMPLATES[k].label}</button>`).join('')}</div></div>
 <div class="pn"><h3>Tin nhắn</h3><p class="hint">Lời nhắn từ form liên hệ trên trang của bạn. Chỉ bạn thấy.</p><div id="inbox"><p class="hint">Đang tải…</p></div></div>
 <div class="pn"><h3>Lịch sử chỉnh sửa</h3><p class="hint">Mỗi lần lưu tạo một bản ghi. Khôi phục sẽ đưa bản đó vào trình chỉnh sửa, bấm Lưu để áp dụng.</p><div id="hist"></div></div>
@@ -974,7 +1030,7 @@ function preview(){
 function redraw(){
  $('#form').innerHTML=formHTML();
  document.querySelectorAll('#form [data-k]').forEach(el=>{ if(el.type==='checkbox') el.checked=el.dataset.k==='public'?D[el.dataset.k]!==false:!!D[el.dataset.k]; else el.value=(el.dataset.k==='favicon'&&String(D.favicon||'').startsWith('data:'))?'':(D[el.dataset.k]??''); });
- themes(); lists(); preview(); loadHist(); refreshAuthUI(); loadInbox();
+ themes(); lists(); preview(); loadHist(); refreshAuthUI(); renderMyProfiles(MYLIST); loadInbox();
 }
 function onInput(e){
  const t=e.target;
@@ -1002,6 +1058,8 @@ function onClick(e){
   toast('Đã khôi phục bản lưu lúc '+new Date(h.at).toLocaleString('vi-VN')+'. Bấm Lưu để áp dụng');
   return;
  }
+ else if(act==='openmine'){ const p=MYLIST[i]; if(p) applyProfile(p); return; }
+ else if(act==='newprof'){ D=blank(); redraw(); toast('Hồ sơ mới. Điền thông tin rồi bấm Lưu'); return; }
  else if(act==='import'){
   pickJson(o=>{ o.links=o.links.map(l=>({...NEW.links(),...l})); D={...blank(),...o}; redraw(); toast('Đã nhập cấu hình. Bấm Lưu để áp dụng'); });
   return;
@@ -1058,6 +1116,7 @@ async function saveDraft(){
  ls('sharebio_last',slug);
  preview();
  loadHist();
+ if(USER) listOwned().then(renderMyProfiles);
  toast(ok?'Đã lưu. Mọi người đã có thể xem hồ sơ này':'Chưa lên được đám mây, người khác chưa xem được. Kiểm tra quy tắc Firestore');
 }
 
