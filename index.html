@@ -545,7 +545,8 @@ async function saveProfile(p,rec=true){
  if(rec) histPush(c);
  if(!DB) return false;
  try{
-  const okMain=await withTimeout(DB.collection('profiles').doc(c.slug).set(c).then(()=>true).catch(()=>false),5000);
+  const okMain=await withTimeout(DB.collection('profiles').doc(c.slug).set(c).then(()=>true).catch(e=>{LAST_ERR=e.code||String(e.message||e);return false;}),5000);
+  if(okMain===null) LAST_ERR='hết thời gian chờ, kiểm tra mạng';
   if(!okMain) return false;
   const others=[];
   c.redirectRules.forEach(r=>{ if(r.code) others.push(DB.collection('redirects').doc(r.code).set({...r,slug:c.slug,ownerUid:c.ownerUid||''}).catch(()=>{})); });
@@ -677,19 +678,23 @@ async function login(){
  }
 }
 function logout(){ if(AUTH) AUTH.signOut(); toast('Đã đăng xuất'); }
-let MYLIST=[];
+let MYLIST=[],MYERR='',LAST_ERR='';
 async function listOwned(){
  if(!USER||!DB) return [];
- const s=await withTimeout(DB.collection('profiles').where('ownerUid','==',USER.uid).get().catch(()=>null),4000);
- if(!s||!s.docs) return [];
+ let s=null,err='';
+ try{ s=await withTimeout(DB.collection('profiles').where('ownerUid','==',USER.uid).get(),6000); }
+ catch(e){ err=e.code||String(e.message||e); }
+ if(!s){ MYERR=err||'hết thời gian chờ, kiểm tra mạng'; return null; }
+ MYERR='';
  return s.docs.map(d=>d.data()).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
 }
 function renderMyProfiles(list){
+ if(list) MYLIST=list;
  const panel=$('#myprofPanel'), box=$('#myprof'); if(!panel||!box) return;
  panel.style.display=USER?'block':'none';
  if(!USER) return;
- MYLIST=list||[];
- box.innerHTML=MYLIST.map((p,i)=>`<button class="chip" data-act="openmine" data-i="${i}" aria-pressed="${!!(D&&D.slug===p.slug)}">${esc(p.displayName||p.slug)}</button>`).join('')+'<button class="chip" data-act="newprof">+ Hồ sơ mới</button>';
+ if(MYERR){ box.innerHTML=`<p class="hint" style="width:100%">Không tải được danh sách: ${esc(MYERR)}</p><button class="chip" data-act="refreshmine">Thử lại</button>`; return; }
+ box.innerHTML=MYLIST.map((p,i)=>`<button class="chip" data-act="openmine" data-i="${i}" aria-pressed="${!!(D&&D.slug===p.slug)}">${esc(p.displayName||p.slug)}</button>`).join('')+'<button class="chip" data-act="newprof">+ Hồ sơ mới</button><button class="chip" data-act="refreshmine">Tải lại</button>';
 }
 function applyProfile(p,quiet){
  D={...blank(),...JSON.parse(JSON.stringify(p))};
@@ -697,10 +702,10 @@ function applyProfile(p,quiet){
  if(!quiet) toast('Đã mở hồ sơ '+(p.displayName||p.slug));
 }
 async function onAccountReady(){
- if(!USER){ MYLIST=[]; renderMyProfiles([]); return; }
+ if(!USER){ MYLIST=[]; MYERR=''; renderMyProfiles([]); return; }
  const list=await listOwned();
- renderMyProfiles(list);
- if(!$('#stu')) return;
+ renderMyProfiles(list||[]);
+ if(!list||!$('#stu')) return;
  const isEmpty=!D||(!D.displayName&&!D.links.length&&!D.avatarImg);
  if(isEmpty&&list.length) applyProfile(list[0],true);
 }
@@ -990,6 +995,7 @@ async function showStudio(q){
  const root=$('#stu');
  root.addEventListener('input',onInput);
  root.addEventListener('click',onClick);
+ if(USER) onAccountReady();
 }
 function formHTML(){return `
 <div class="pn acts" id="authbox" style="justify-content:space-between;align-items:center"></div>
@@ -1058,6 +1064,7 @@ function onClick(e){
   toast('Đã khôi phục bản lưu lúc '+new Date(h.at).toLocaleString('vi-VN')+'. Bấm Lưu để áp dụng');
   return;
  }
+ else if(act==='refreshmine'){ onAccountReady(); return; }
  else if(act==='openmine'){ const p=MYLIST[i]; if(p) applyProfile(p); return; }
  else if(act==='newprof'){ D=blank(); redraw(); toast('Hồ sơ mới. Điền thông tin rồi bấm Lưu'); return; }
  else if(act==='import'){
@@ -1117,7 +1124,7 @@ async function saveDraft(){
  preview();
  loadHist();
  if(USER) listOwned().then(renderMyProfiles);
- toast(ok?'Đã lưu. Mọi người đã có thể xem hồ sơ này':'Chưa lên được đám mây, người khác chưa xem được. Kiểm tra quy tắc Firestore');
+ toast(ok?'Đã lưu. Mọi người đã có thể xem hồ sơ này':'Chưa lên được đám mây ('+LAST_ERR+'). Kiểm tra Firestore Rules đã được publish');
 }
 
 /* ---------- router ---------- */
